@@ -33,13 +33,22 @@
         </div>
 
         <nav class="primary-nav">
-          <button class="nav-item active" type="button">
+          <button id="newConversationBtn" class="nav-item active" type="button">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
             </svg>
             Percakapan baru
           </button>
         </nav>
+
+        <div class="conversation-section">
+          <div class="conversation-heading">
+            <div class="section-label">Percakapan</div>
+            <button id="downloadActiveBtn" class="conversation-download-all" type="button" title="Unduh percakapan aktif" aria-label="Unduh percakapan aktif">Unduh</button>
+          </div>
+          <div id="conversationList" class="conversation-list" aria-live="polite"></div>
+          <small id="storageStatus" class="storage-status" role="status">Percakapan disimpan di browser ini.</small>
+        </div>
 
         <div class="sidebar-section">
           <div class="section-label">Pengaturan</div>
@@ -52,10 +61,14 @@
               <option value="openai">OpenAI / ChatGPT</option>
               <option value="anthropic">Anthropic</option>
               <option value="ollama">Ollama</option>
+              <option value="openrouter">OpenRouter</option>
             </select>
 
-            <label for="modelInput">Model</label>
-            <input id="modelInput" type="text" value="" placeholder="Pilih provider dulu" />
+            <label for="modelSelect">Model tersedia</label>
+            <select id="modelSelect" disabled>
+              <option value="">Pilih provider terlebih dahulu</option>
+            </select>
+            <small id="selectedModelId" class="model-id-hint">Daftar model dimuat dari API provider.</small>
 
             <div class="status-box">
               <div class="status-label">Koneksi</div>
@@ -78,10 +91,12 @@
         <div class="sidebar-footer">
           <div class="sidebar-note">
             <span class="sidebar-note-dot"></span>
-            <span>Jalankan <code>node server.js</code> lalu buka tab baru</span>
+            <span>API di port 3000: jalankan <code>node server.js</code>. Live Server 5500 didukung.</span>
           </div>
         </div>
       </aside>
+
+      <button id="sidebarBackdrop" class="sidebar-backdrop" type="button" aria-label="Tutup menu" hidden></button>
 
       <main class="chat-panel">
         <header class="topbar">
@@ -135,15 +150,74 @@
 
         <div class="composer-wrap">
           <form id="chatForm" class="composer">
+            <div class="composer-tools">
+              <button id="imageModeToggle" class="image-mode-toggle" type="button" aria-pressed="false">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+                  <path d="m21 15-5-5L5 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Buat gambar
+              </button>
+              <div id="imageControls" class="image-controls" hidden>
+                <span class="image-mode-hint">Tulis deskripsi saja; gambar referensi hanya opsional untuk edit.</span>
+                <div class="image-style-list" role="group" aria-label="Template gaya gambar">
+                  <button type="button" class="image-style-chip" data-style="Monokrom hitam putih dengan pencahayaan sinematik">Monokrom</button>
+                  <button type="button" class="image-style-chip" data-style="Blok warna cerah dengan komposisi retro">Blok warna</button>
+                  <button type="button" class="image-style-chip" data-style="Editorial runway fashion, dramatis dan elegan">Runway</button>
+                  <button type="button" class="image-style-chip" data-style="Technicolor dengan warna kontras dan bentuk geometris">Technicolor</button>
+                  <button type="button" class="image-style-chip" data-style="Ilustrasi tanah liat gotik dengan detail miniatur">Tanah liat gotik</button>
+                  <button type="button" class="image-style-chip" data-style="Potret dramatis dengan energi dinamis dan percikan cahaya">Dinamis</button>
+                  <button type="button" class="image-style-chip" data-style="Potret studio salon dengan pencahayaan lembut">Salon</button>
+                  <button type="button" class="image-style-chip" data-style="Sketsa pensil di atas kertas bertekstur">Sketsa</button>
+                </div>
+                <label class="aspect-ratio-control" for="aspectRatioSelect">
+                  <span aria-hidden="true">▧</span>
+                  Rasio aspek
+                  <select id="aspectRatioSelect" aria-label="Pilih rasio gambar">
+                    <option value="1:1">Persegi · 1:1</option>
+                    <option value="16:9">Lanskap · 16:9</option>
+                    <option value="9:16">Potret · 9:16</option>
+                    <option value="4:3">Foto · 4:3</option>
+                    <option value="3:4">Potret · 3:4</option>
+                    <option value="3:2">Lanskap · 3:2</option>
+                    <option value="2:3">Potret · 2:3</option>
+                    <option value="21:9">Lebar · 21:9</option>
+                    <option value="4:1">Panorama · 4:1</option>
+                    <option value="1:4">Potret panjang · 1:4</option>
+                    <option value="8:1">Lebar ekstrem · 8:1</option>
+                    <option value="1:8">Potret ekstrem · 1:8</option>
+                  </select>
+                </label>
+              </div>
+            </div>
             <div class="composer-box">
-              <textarea id="userInput" rows="1" placeholder="Ketik pesan…"></textarea>
+              <button id="attachButton" class="attach-btn" type="button" aria-label="Tambahkan gambar" title="Tambahkan gambar">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <input id="imageInput" type="file" accept="image/*" hidden />
+              <textarea id="userInput" rows="1" placeholder="Ketik pesan atau tempel kode panjang…"></textarea>
               <button type="submit" class="primary-btn" aria-label="Kirim pesan">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </button>
             </div>
+            <div id="attachmentPreview" class="attachment-preview" hidden>
+              <img id="attachmentImage" alt="Pratinjau gambar" />
+              <div class="attachment-details">
+                <strong id="attachmentName"></strong>
+                <span>Opsional — gambar ini bisa dijadikan referensi edit</span>
+              </div>
+              <button id="removeAttachment" class="remove-attachment" type="button" aria-label="Hapus gambar" title="Hapus gambar">&times;</button>
+            </div>
             <div class="composer-hint">
+              <button id="codingModeToggle" class="coding-mode-toggle" type="button" aria-pressed="false">
+                <span aria-hidden="true">&lt;/&gt;</span>
+                Mode mitra coding
+              </button>
               <span>AI-GEN dapat melakukan kesalahan. Periksa informasi penting.</span>
             </div>
           </form>
