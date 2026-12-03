@@ -753,7 +753,13 @@ const server = http.createServer(async (req, res) => {
   serveStaticFile(res, requestedPath);
 });
 
-server.listen(PORT, () => {
-  console.log(`Server siap di http://localhost:${PORT}`);
-  console.log('Pastikan OPENROUTER_API_KEY sudah diset di environment variable.');
-});
+if (!process.env.VERCEL) {
+  server.listen(PORT, () => {
+    console.log(`Server siap di http://localhost:${PORT}`);
+    console.log('Pastikan GEMINI_API_KEY / OPENROUTER_API_KEY sudah diset');
+  });
+}
+
+module.exports = (req, res) => {
+  server.emit('request', req, res);
+};
