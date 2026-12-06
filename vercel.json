@@ -3,7 +3,18 @@
   "builds": [
     {
       "src": "server.js",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "index.html",
+          "login.html",
+          "style.css",
+          "auth.css",
+          "script.js",
+          "login.js",
+          "auth-client.js"
+        ]
+      }
     }
   ],
   "routes": [

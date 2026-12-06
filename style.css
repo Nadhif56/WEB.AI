@@ -577,6 +577,7 @@ button, input, select, textarea {
 
 /* ===== Topbar ===== */
 .topbar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -600,6 +601,89 @@ button, input, select, textarea {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.account-menu {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+
+.account-avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.account-details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-name,
+.account-email {
+  overflow: hidden;
+  max-width: 148px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-name {
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.account-email {
+  color: var(--text-3);
+  font-size: 0.62rem;
+}
+
+.logout-button {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  font-size: 0.7rem;
+}
+
+.logout-button:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.logout-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.logout-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.account-status {
+  position: absolute;
+  top: 100%;
+  right: 16px;
+  z-index: 20;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-size: 0.75rem;
 }
 
 .eyebrow {
@@ -1445,6 +1529,30 @@ body.theme-light .code-card {
     width: auto;
     flex-shrink: 0;
     gap: 7px;
+  }
+
+  .account-menu {
+    gap: 6px;
+    padding-left: 7px;
+  }
+
+  .account-avatar {
+    width: 26px;
+    height: 26px;
+  }
+
+  .account-name {
+    max-width: 70px;
+    font-size: 0.64rem;
+  }
+
+  .account-email {
+    display: none;
+  }
+
+  .logout-button {
+    padding: 5px 7px;
+    font-size: 0.64rem;
   }
 
   .topbar h1 {

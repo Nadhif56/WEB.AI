@@ -29,8 +29,11 @@ const storageStatus = document.getElementById('storageStatus');
 const CONVERSATIONS_STORAGE_KEY = 'ai-gen-conversations-v1';
 const WELCOME_MESSAGE = 'Halo! Saya siap membantu. Tulis pertanyaanmu, dan saya akan menjawab seperti asisten AI modern.';
 
+let conversationsStorageKey = '';
+let conversationsReady = false;
+
 const state = {
-  provider: 'none',
+  provider: 'gemini',
   apiKey: '',
   apiUrl: '',
   model: '',
@@ -47,11 +50,8 @@ const state = {
 let conversations = [];
 let activeConversationId = '';
 
-const demoResponses = [
-  'Saya bisa bantu dengan ide, coding, ringkasan, atau tulisan. Kirim pertanyaanmu dan saya akan jawab sejelas mungkin.',
-  'Kalau mau, saya bisa bantu menulis prompt, kode, email, atau konsep produk yang lebih rapi.',
-  'Saya bisa membantu menganalisis masalah, membuat solusi, atau menjelaskan konsep dengan bahasa yang mudah dipahami.'
-];
+newConversationBtn.disabled = true;
+chatForm.querySelector('button[type="submit"]').disabled = true;
 
 const ASSISTANT_ICON =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L2 7v10l10 5 10-5V7L12 2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 22V12M2 7l10 5 10-5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -260,6 +260,7 @@ function setStorageStatus(message, isError = false) {
 }
 
 function persistActiveConversation() {
+  if (!conversationsStorageKey) return;
   const activeConversation = conversations.find((conversation) => conversation.id === activeConversationId);
   if (!activeConversation) return;
 
@@ -267,7 +268,7 @@ function persistActiveConversation() {
   activeConversation.title = getConversationTitle(activeConversation.messages);
   activeConversation.updatedAt = new Date().toISOString();
   try {
-    localStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify({
+    localStorage.setItem(conversationsStorageKey, JSON.stringify({
       activeId: activeConversationId,
       conversations
     }));
@@ -290,7 +291,7 @@ function persistActiveConversation() {
         : message)
     }));
     try {
-      localStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify({
+      localStorage.setItem(conversationsStorageKey, JSON.stringify({
         activeId: activeConversationId,
         conversations: withoutImageData
       }));
@@ -367,7 +368,7 @@ function openConversation(conversationId) {
   activeConversationId = conversationId;
   renderConversationMessages(conversation.messages);
   try {
-    localStorage.setItem(CONVERSATIONS_STORAGE_KEY, JSON.stringify({ activeId: activeConversationId, conversations }));
+    localStorage.setItem(conversationsStorageKey, JSON.stringify({ activeId: activeConversationId, conversations }));
   } catch (error) {
     setStorageStatus('Tidak dapat menyimpan pilihan percakapan di browser.', true);
     console.error('Gagal memperbarui percakapan aktif di localStorage.', error);
@@ -376,6 +377,7 @@ function openConversation(conversationId) {
 }
 
 function startNewConversation() {
+  if (!conversationsReady) return;
   const conversation = createConversation();
   conversations.push(conversation);
   activeConversationId = conversation.id;
@@ -426,9 +428,11 @@ function setReplyInProgress(isInProgress) {
 }
 
 function initializeConversations() {
+  conversations = [];
+  activeConversationId = '';
   let savedData = null;
   try {
-    const saved = localStorage.getItem(CONVERSATIONS_STORAGE_KEY);
+    const saved = localStorage.getItem(conversationsStorageKey);
     if (saved) savedData = JSON.parse(saved);
   } catch (error) {
     setStorageStatus('Data percakapan lokal tidak dapat dibaca.', true);
@@ -656,10 +660,7 @@ function judgeMessageToApi(messages) {
 }
 
 function getApiUrl(endpoint) {
-  const host = window.location.hostname || 'localhost';
-  const pagePort = window.location.port;
-  const port = !pagePort || pagePort === '5500' ? '3000' : pagePort;
-  return `http://${host}:${port}/api/${endpoint}`;
+  return `${window.location.origin}/api/${endpoint}`;
 }
 
 function getModelsUrl(provider) {
@@ -680,38 +681,6 @@ async function readApiResponse(response) {
 }
 
 function buildRequestBody(messages) {
-  if (state.provider === 'anthropic') {
-    const promptMessages = messages
-      .filter((m) => m.role !== 'system')
-      .map((m) => ({
-        role: m.role === 'user' ? 'user' : 'assistant',
-        content: m.content
-      }));
-
-    return {
-      model: state.model,
-      max_tokens: 8192,
-      messages: promptMessages,
-      system: 'Kamu adalah asisten AI yang ramah, ringkas, dan membantu.'
-    };
-  }
-
-  if (state.provider === 'ollama') {
-    return {
-      model: state.model,
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
-      stream: false
-    };
-  }
-
-  if (state.provider === 'openai' || state.provider === 'chatgpt') {
-    return {
-      model: state.model,
-      messages: messages.map((m) => ({ role: m.role, content: m.content })),
-      temperature: 0.7
-    };
-  }
-
   return {
     model: state.model,
     messages: messages.map((m) => ({ role: m.role, content: m.content })),
@@ -720,19 +689,7 @@ function buildRequestBody(messages) {
 }
 
 async function fetchAIReply(history, { planOnly = false, taskPlan = '' } = {}) {
-  if (state.provider === 'none') {
-    throw new Error('Pilih provider AI terlebih dahulu.');
-  }
-
-  if (state.provider === 'demo') {
-    if (planOnly) return '1. Memahami permintaan\n2. Menyusun langkah yang diperlukan\n3. Menyiapkan jawaban yang jelas';
-    const randomText = demoResponses[Math.floor(Math.random() * demoResponses.length)];
-    return randomText;
-  }
-
-  if (state.provider !== 'gemini' && state.provider !== 'openai' && state.provider !== 'chatgpt' && state.provider !== 'anthropic' && state.provider !== 'ollama' && state.provider !== 'openrouter') {
-    throw new Error('Server belum tersedia untuk provider ini.');
-  }
+  if (state.provider !== 'gemini') throw new Error('Provider hanya mendukung Gemini.');
 
   ensureProviderReady();
 
@@ -779,15 +736,10 @@ async function loadAvailableModels(provider) {
   modelSelect.replaceChildren(new Option('Memuat daftar model…', ''));
   selectedModelId.textContent = 'Mengambil model yang tersedia dari provider.';
 
-  if (provider === 'none') {
-    modelSelect.replaceChildren(new Option('Pilih provider terlebih dahulu', ''));
-    updateConnectionStatus('Pilih provider', 'warn');
-    return;
+  if (provider !== 'gemini') {
+    throw new Error('Provider hanya mendukung Gemini.');
   }
-
-  if (provider !== 'demo') {
-    updateConnectionStatus('Memuat model…', 'warn');
-  }
+  updateConnectionStatus('Memuat model…', 'warn');
 
   try {
     const response = await fetch(getModelsUrl(provider));
@@ -877,6 +829,7 @@ function autoResizeTextarea() {
 
 async function handleSubmit(event) {
   event.preventDefault();
+  if (!conversationsReady) return;
   if (state.replyInProgress) return;
   await state.attachmentReady;
   const text = userInput.value.trim();
@@ -936,17 +889,7 @@ async function handleSubmit(event) {
 }
 
 function ensureProviderReady() {
-  if (state.provider === 'none') {
-    updateConnectionStatus('Pilih provider', 'warn');
-    return;
-  }
-
-  if (state.provider === 'demo') {
-    updateConnectionStatus('Mode demo aktif', 'warn');
-    return;
-  }
-
-  if (state.provider === 'gemini' || state.provider === 'openai' || state.provider === 'chatgpt' || state.provider === 'anthropic' || state.provider === 'ollama' || state.provider === 'openrouter') {
+  if (state.provider === 'gemini') {
     updateConnectionStatus('Server aman siap', 'ok');
     return;
   }
@@ -962,37 +905,18 @@ function saveSettings() {
 
   ensureProviderReady();
 
-  if (state.provider === 'none') {
-    addMessage('assistant', 'Pilih provider AI terlebih dahulu. Setelah itu chat siap digunakan.');
-    return;
-  }
-
   if (!state.model) {
     addMessage('assistant', 'Pilih model yang tersedia dari daftar sebelum menyimpan pengaturan.');
     updateConnectionStatus('Pilih model', 'warn');
     return;
   }
 
-  if (state.provider !== 'demo' && state.provider !== 'gemini' && state.provider !== 'openai' && state.provider !== 'chatgpt' && state.provider !== 'anthropic' && state.provider !== 'ollama' && state.provider !== 'openrouter') {
+  if (state.provider !== 'gemini') {
     updateConnectionStatus('Server belum tersedia', 'warn');
     addMessage('assistant', 'Provider ini belum tersedia di server saat ini.');
     return;
   }
-
-  let msg = '';
-  if (state.provider === 'demo') {
-    msg = 'Mode: Demo. Sedang pakai demo tanpa API.';
-  } else if (state.provider === 'gemini') {
-    msg = 'Mode: Gemini. Server akan menangani koneksi ke Gemini.';
-  } else if (state.provider === 'openai' || state.provider === 'chatgpt') {
-    msg = 'Mode: OpenAI / ChatGPT. Server akan menangani koneksi ke OpenAI.';
-  } else if (state.provider === 'anthropic') {
-    msg = 'Mode: Anthropic / Claude. Server akan menangani koneksi ke Anthropic.';
-  } else if (state.provider === 'ollama') {
-    msg = 'Mode: Ollama. Pastikan aplikasi Ollama dan model pilihanmu sedang tersedia.';
-  } else if (state.provider === 'openrouter') {
-    msg = 'Mode: OpenRouter. Model yang dipilih akan dikirim melalui OpenRouter.';
-  }
+  const msg = 'Mode: Gemini. Server akan menangani koneksi ke Gemini.';
   addMessage('assistant', `${msg} Model aktif: ${state.model}.`);
 }
 
@@ -1122,7 +1046,19 @@ themeToggle.addEventListener('click', () => {
 
 applyTheme('dark');
 autoResizeTextarea();
-initializeConversations();
+
+window.addEventListener('ai-gen-user-ready', (event) => {
+  const userId = event.detail?.user?.id;
+  if (typeof userId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    setStorageStatus('Identitas akun tidak valid; percakapan tidak dimuat.', true);
+    return;
+  }
+  conversationsStorageKey = `${CONVERSATIONS_STORAGE_KEY}:${userId}`;
+  initializeConversations();
+  conversationsReady = true;
+  newConversationBtn.disabled = false;
+  chatForm.querySelector('button[type="submit"]').disabled = false;
+}, { once: true });
 
 modelSelect.addEventListener('change', () => {
   state.model = modelSelect.value;
@@ -1139,10 +1075,12 @@ providerSelect.addEventListener('change', async () => {
   await loadAvailableModels(providerSelect.value);
 });
 
-providerSelect.value = 'none';
-modelSelect.replaceChildren(new Option('Pilih provider terlebih dahulu', ''));
+providerSelect.value = 'gemini';
+providerSelect.disabled = true;
+modelSelect.replaceChildren(new Option('Memuat daftar model Gemini…', ''));
 modelSelect.disabled = true;
-state.provider = 'none';
+state.provider = 'gemini';
 state.model = '';
 state.apiUrl = 'http://localhost:3000/api/chat';
 ensureProviderReady();
+loadAvailableModels('gemini');

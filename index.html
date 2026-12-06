@@ -55,18 +55,12 @@
           <div class="settings-card">
             <label for="providerSelect">Provider</label>
             <select id="providerSelect">
-              <option value="none">None</option>
-              <option value="demo">Demo</option>
               <option value="gemini">Gemini</option>
-              <option value="openai">OpenAI / ChatGPT</option>
-              <option value="anthropic">Anthropic</option>
-              <option value="ollama">Ollama</option>
-              <option value="openrouter">OpenRouter</option>
             </select>
 
             <label for="modelSelect">Model tersedia</label>
             <select id="modelSelect" disabled>
-              <option value="">Pilih provider terlebih dahulu</option>
+              <option value="">Memuat model Gemini…</option>
             </select>
             <small id="selectedModelId" class="model-id-hint">Daftar model dimuat dari API provider.</small>
 
@@ -74,7 +68,7 @@
               <div class="status-label">Koneksi</div>
               <div id="connectionStatus" class="status-value warn">
                 <span class="status-dot"></span>
-                <span>Pilih provider</span>
+                <span>Memuat Gemini</span>
               </div>
             </div>
 
@@ -91,7 +85,7 @@
         <div class="sidebar-footer">
           <div class="sidebar-note">
             <span class="sidebar-note-dot"></span>
-            <span>API di port 3000: jalankan <code>node server.js</code>. Live Server 5500 didukung.</span>
+            <span>Jalankan <code>npm start</code>, lalu buka aplikasi di port 3000.</span>
           </div>
         </div>
       </aside>
@@ -114,7 +108,7 @@
           <div class="topbar-actions">
             <div class="status-pill ok">
               <span class="status-pill-dot"></span>
-              <span>Demo</span>
+              <span>Gemini</span>
             </div>
             <button class="upgrade-btn" type="button">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -131,7 +125,16 @@
                 <path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
               </svg>
             </button>
+            <div class="account-menu">
+              <img id="accountAvatar" class="account-avatar" alt="" hidden />
+              <div class="account-details">
+                <span id="accountName" class="account-name">Memuat akun…</span>
+                <span id="accountEmail" class="account-email"></span>
+              </div>
+              <button id="logoutButton" class="logout-button" type="button">Keluar</button>
+            </div>
           </div>
+          <span id="accountStatus" class="account-status" role="status" hidden></span>
         </header>
 
         <section id="chatMessages" class="messages" aria-live="polite">
@@ -225,6 +228,7 @@
       </main>
     </div>
 
+    <script src="auth-client.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
