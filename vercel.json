@@ -6,13 +6,23 @@
       "use": "@vercel/node",
       "config": {
         "includeFiles": [
+          "home.html",
           "index.html",
           "login.html",
+          "admin.html",
+          "change-password.html",
+          "landing.css",
+          "landing.js",
+          "site-config.js",
           "style.css",
           "auth.css",
+          "admin.css",
+          "admin.js",
+          "change-password.js",
           "script.js",
           "login.js",
-          "auth-client.js"
+          "auth-client.js",
+          "public/images/*.svg"
         ]
       }
     }

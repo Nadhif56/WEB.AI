@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f4ef" />
+    <title>Admin AI-GEN</title>
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/admin.css" />
+    <script src="/admin.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#adminMain">Lewati ke konten admin</a>
+    <header class="admin-header">
+      <a class="admin-brand" href="/" aria-label="AI-GEN, buka landing page">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>AI-GEN <small>ADMIN</small></span>
+      </a>
+      <div class="admin-user">
+        <span id="adminIdentity">Memuat akun...</span>
+        <a href="/dashboard">Buka chat</a>
+        <a href="/change-password">Ganti kata sandi</a>
+        <button id="logoutButton" type="button">Keluar</button>
+      </div>
+    </header>
+
+    <div class="admin-layout">
+      <aside class="admin-sidebar">
+        <p class="sidebar-label">PENGELOLAAN</p>
+        <nav aria-label="Menu admin">
+          <button class="admin-tab is-active" data-panel="usersPanel" type="button"><span>01</span> Pengguna</button>
+          <button class="admin-tab" data-panel="rolesPanel" type="button"><span>02</span> Role</button>
+          <button class="admin-tab" data-panel="newsPanel" type="button"><span>03</span> Berita</button>
+        </nav>
+        <p class="sidebar-help">Perubahan disimpan ke Google Spreadsheet.</p>
+      </aside>
+
+      <main id="adminMain" class="admin-main">
+        <div class="admin-heading">
+          <div>
+            <p class="eyebrow">RUANG KERJA AI-GEN</p>
+            <h1>Dashboard admin</h1>
+          </div>
+          <span class="admin-date">PENGELOLAAN KONTEN & AKUN</span>
+        </div>
+        <div id="adminNotice" class="notice" role="status" hidden></div>
+
+        <section id="usersPanel" class="admin-panel is-active" aria-labelledby="usersTitle">
+          <div class="panel-heading">
+            <div><p class="section-index">01 / AKUN</p><h2 id="usersTitle">Manajemen pengguna</h2></div>
+            <p>Ubah role dan status akun. Akun administrator aktif terakhir dilindungi.</p>
+          </div>
+          <label class="user-search" for="userSearch">Cari nama atau email
+            <input id="userSearch" type="search" autocomplete="off" placeholder="Ketik nama atau email..." />
+          </label>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nama & email</th><th>Role</th><th>Status</th><th>Dibuat</th><th>Aksi</th></tr></thead>
+              <tbody id="usersBody"><tr><td colspan="5">Memuat pengguna...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="rolesPanel" class="admin-panel" aria-labelledby="rolesTitle" hidden>
+          <div class="panel-heading">
+            <div><p class="section-index">02 / AKSES</p><h2 id="rolesTitle">Manajemen role</h2></div>
+            <p>Role bawaan admin dan user bersifat sistem dan tidak dapat dihapus.</p>
+          </div>
+          <form id="roleForm" class="inline-form">
+            <label>Nama role<input name="name" required minlength="2" maxlength="40" pattern="[a-z][a-z0-9_-]+" autocomplete="off" /></label>
+            <label>Deskripsi<input name="description" maxlength="240" /></label>
+            <fieldset class="permissions">
+              <legend>Izin</legend>
+              <label><input type="checkbox" name="permissions" value="chat.use" checked /> Chat</label>
+              <label><input type="checkbox" name="permissions" value="users.manage" /> Pengguna</label>
+              <label><input type="checkbox" name="permissions" value="roles.manage" /> Role</label>
+              <label><input type="checkbox" name="permissions" value="news.manage" /> Berita</label>
+            </fieldset>
+            <button class="button button-primary" type="submit">Tambah role</button>
+          </form>
+          <div id="rolesList" class="role-list" aria-live="polite"></div>
+        </section>
+
+        <section id="newsPanel" class="admin-panel" aria-labelledby="newsTitle" hidden>
+          <div class="panel-heading">
+            <div><p class="section-index">03 / PUBLIKASI</p><h2 id="newsTitle">Berita & inspirasi</h2></div>
+            <p>Berita berstatus publish akan tampil pada landing page AI-GEN.</p>
+          </div>
+          <div class="news-layout">
+            <form id="newsForm" class="news-form">
+              <input type="hidden" name="id" />
+              <label>Judul<input name="title" required maxlength="150" /></label>
+              <label>Slug<input name="slug" required maxlength="120" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /></label>
+              <label>Ringkasan<textarea name="excerpt" required rows="3" maxlength="280"></textarea></label>
+              <label>Konten<textarea name="content" required rows="9" maxlength="50000"></textarea></label>
+              <label>Thumbnail (JPG, PNG, WebP, maks. 5 MB)<input id="thumbnailFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+              <input type="hidden" name="thumbnail_path" />
+              <img id="thumbnailPreview" class="thumbnail-preview" alt="Pratinjau thumbnail berita" hidden />
+              <article class="news-preview" aria-live="polite">
+                <p class="section-index">PRATINJAU BERITA</p>
+                <h3 id="newsPreviewTitle">Judul berita</h3>
+                <p id="newsPreviewExcerpt">Ringkasan berita akan tampil di sini.</p>
+                <div id="newsPreviewContent">Isi berita akan tampil di sini.</div>
+              </article>
+              <label>Status
+                <select name="status"><option value="draft">Draft</option><option value="published">Publish</option></select>
+              </label>
+              <div class="form-actions"><button class="button button-primary" type="submit">Simpan berita</button><button id="resetNews" class="button button-secondary" type="button">Berita baru</button></div>
+            </form>
+            <div class="news-list-panel">
+              <h3>Daftar berita</h3>
+              <div id="newsList" class="news-list" aria-live="polite">Memuat berita...</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -5,16 +5,31 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 const auth = require('./auth');
+const adminApi = require('./admin-api');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = __dirname;
 const PUBLIC_FILES = new Set([
   'auth.css',
   'auth-client.js',
+  'admin.css',
+  'admin.js',
+  'admin.html',
+  'change-password.html',
+  'change-password.js',
+  'home.html',
+  'landing.css',
+  'landing.js',
   'login.html',
   'login.js',
+  'site-config.js',
   'script.js',
-  'style.css'
+  'style.css',
+  'public/images/coding.svg',
+  'public/images/favicon.svg',
+  'public/images/hero-chat.svg',
+  'public/images/ideas.svg',
+  'public/images/writing.svg'
 ]);
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const GEMINI_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-lite-image';
@@ -158,8 +173,9 @@ async function retryTransientRequest(request, attempts = 3) {
 }
 
 function serveStaticFile(res, filePath) {
-  const safePath = path.normalize(filePath).replace(/^\.(?:\/|\\)?/, '');
-  if (!PUBLIC_FILES.has(safePath)) {
+  const safePath = path.normalize(filePath).replace(/\\/g, '/').replace(/^\.(?:\/|\\)?/, '');
+  const isUpload = /^public\/uploads\/[a-f0-9-]{36}\.(?:jpg|png|webp)$/.test(safePath);
+  if (!PUBLIC_FILES.has(safePath) && !isUpload) {
     sendJson(res, 404, { error: 'File not found' });
     return;
   }
@@ -181,6 +197,7 @@ function serveStaticFile(res, filePath) {
       '.png': 'image/png',
       '.jpg': 'image/jpeg',
       '.jpeg': 'image/jpeg',
+      '.webp': 'image/webp',
       '.ico': 'image/x-icon'
     };
 
@@ -332,8 +349,48 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && url.pathname === '/') {
-    res.writeHead(302, { Location: '/login', 'Cache-Control': 'no-store' });
-    res.end();
+    serveStaticFile(res, 'home.html');
+    return;
+  }
+
+  if (req.method === 'GET' && (url.pathname === '/admin' || url.pathname === '/admin.html')) {
+    try {
+      const user = await auth.getUserForRequest(req);
+      if (!user) {
+        res.writeHead(302, { Location: '/login?error=authentication_required', 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      if (user.forcePasswordChange) {
+        res.writeHead(302, { Location: '/change-password', 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      if (user.role !== 'admin') {
+        sendJson(res, 403, { error: 'Anda tidak memiliki izin untuk membuka halaman ini.' });
+        return;
+      }
+      serveStaticFile(res, 'admin.html');
+    } catch (error) {
+      console.error('Admin page session check failed:', error?.name || 'Error');
+      sendJson(res, 503, { error: 'Layanan autentikasi sedang tidak tersedia.' });
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && (url.pathname === '/change-password' || url.pathname === '/change-password.html')) {
+    try {
+      const user = await auth.getUserForRequest(req);
+      if (!user) {
+        res.writeHead(302, { Location: '/login?error=authentication_required', 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+      serveStaticFile(res, 'change-password.html');
+    } catch (error) {
+      console.error('Password page session check failed:', error?.name || 'Error');
+      sendJson(res, 503, { error: 'Layanan autentikasi sedang tidak tersedia.' });
+    }
     return;
   }
 
@@ -345,6 +402,11 @@ const server = http.createServer(async (req, res) => {
           Location: '/login?error=authentication_required',
           'Cache-Control': 'no-store'
         });
+        res.end();
+        return;
+      }
+      if (user.forcePasswordChange) {
+        res.writeHead(302, { Location: '/change-password', 'Cache-Control': 'no-store' });
         res.end();
         return;
       }
@@ -360,6 +422,8 @@ const server = http.createServer(async (req, res) => {
     serveStaticFile(res, 'login.html');
     return;
   }
+
+  if (await adminApi.handleAdminApi(req, res, url)) return;
 
   if (req.method === 'GET' && url.pathname === '/api/status') {
     sendJson(res, 200, {

@@ -142,6 +142,125 @@ button, a { font: inherit; }
   line-height: 1.55;
 }
 
+[hidden] { display: none !important; }
+
+.auth-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 30px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .025);
+}
+
+.auth-switch button {
+  min-height: 37px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #a5aab3;
+  cursor: pointer;
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+.auth-switch button.is-active {
+  background: #222a2e;
+  color: #f5f6f7;
+}
+
+.auth-switch button:focus-visible,
+.auth-submit:focus-visible,
+.text-button:focus-visible {
+  outline: 2px solid #71d6b7;
+  outline-offset: 2px;
+}
+
+.auth-form,
+.password-form {
+  display: grid;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.auth-form label,
+.password-form label {
+  margin-top: 4px;
+  color: #d3d7d9;
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.auth-form input,
+.password-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .04);
+  color: #f5f6f7;
+  font-size: .85rem;
+}
+
+.auth-form input:focus-visible,
+.password-form input:focus-visible {
+  border-color: #71d6b7;
+  outline: 2px solid #71d6b7;
+  outline-offset: 1px;
+}
+
+.auth-submit {
+  display: flex;
+  min-height: 45px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 7px;
+  padding: 0 13px;
+  border: 1px solid rgba(112, 200, 168, .35);
+  border-radius: 5px;
+  background: rgba(45, 122, 96, .22);
+  color: #e6f4ec;
+  cursor: pointer;
+  font-size: .81rem;
+  font-weight: 600;
+}
+
+.auth-submit:hover { background: rgba(45, 122, 96, .35); }
+.auth-submit:disabled { cursor: wait; opacity: .7; }
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  color: #818892;
+  font-size: .7rem;
+  white-space: nowrap;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: rgba(255, 255, 255, .1);
+  content: "";
+}
+
+.text-button {
+  margin-top: 17px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #a5aab3;
+  cursor: pointer;
+  font-size: .78rem;
+}
+
+.password-form { margin-top: 30px; }
+
 .login-footnote {
   margin: 18px 0 0;
   color: #7e8490;

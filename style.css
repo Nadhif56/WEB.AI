@@ -636,6 +636,14 @@ button, input, select, textarea {
   white-space: nowrap;
 }
 
+.account-password-link {
+  color: var(--accent);
+  font-size: 0.6rem;
+  text-decoration: none;
+}
+
+.account-password-link:hover { text-decoration: underline; }
+
 .account-name {
   color: var(--text);
   font-size: 0.72rem;
@@ -1548,6 +1556,10 @@ body.theme-light .code-card {
 
   .account-email {
     display: none;
+  }
+
+  .account-password-link {
+    font-size: 0.56rem;
   }
 
   .logout-button {

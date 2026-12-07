@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const { Readable } = require('node:stream');
 const test = require('node:test');
 
 process.env.SESSION_SECRET = 'local-test-secret-with-at-least-thirty-two-bytes';
@@ -45,4 +46,18 @@ test('mutating API origin check requires the exact browser origin', () => {
     ...request,
     headers: { ...request.headers, origin: undefined }
   }), false);
+});
+
+test('JSON body parser only accepts an object payload', async () => {
+  const body = await auth.readJsonBody(Readable.from([Buffer.from('{"email":"person@example.com"}')]));
+  assert.equal(body.email, 'person@example.com');
+
+  await assert.rejects(
+    auth.readJsonBody(Readable.from([Buffer.from('null')])),
+    (error) => error.code === 'invalid_request'
+  );
+  await assert.rejects(
+    auth.readJsonBody(Readable.from([Buffer.from('[]')])),
+    (error) => error.code === 'invalid_request'
+  );
 });
