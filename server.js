@@ -6,6 +6,9 @@ const path = require('path');
 const https = require('https');
 const auth = require('./auth');
 const adminApi = require('./admin-api');
+const accountApi = require('./account-api');
+const { AppsScriptError, callAppsScript } = require('./apps-script-client');
+const { filterModels, hasFeature, modelAllowed, normalizePlan } = require('./plans');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = __dirname;
@@ -18,6 +21,7 @@ const PUBLIC_FILES = new Set([
   'change-password.html',
   'change-password.js',
   'home.html',
+  'index.html',
   'landing.css',
   'landing.js',
   'login.html',
@@ -424,6 +428,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (await adminApi.handleAdminApi(req, res, url)) return;
+  if (await accountApi.handleAccountApi(req, res, url)) return;
 
   if (req.method === 'GET' && url.pathname === '/api/status') {
     sendJson(res, 200, {
@@ -435,7 +440,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/models') {
-    if (!await auth.requireAuthenticatedUser(req, res)) return;
+    const user = await auth.requireAuthenticatedUser(req, res);
+    if (!user) return;
     const provider = url.searchParams.get('provider');
     if (provider !== 'gemini') {
       sendJson(res, 400, { error: 'Provider hanya mendukung Gemini.' });
@@ -448,9 +454,30 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 404, { error: 'Provider tidak mengembalikan model yang tersedia untuk chat.' });
         return;
       }
-      sendJson(res, 200, result);
+      const currentSubscription = user.role === 'admin'
+        ? null
+        : await callAppsScript('subscription.current', { user_id: user.id });
+      const plan = user.role === 'admin' ? 'ultra' : normalizePlan(currentSubscription?.plan);
+      const entitledModels = filterModels(plan, result.models);
+      if (!entitledModels.length) {
+        sendJson(res, 403, {
+          error: 'Paket saat ini belum memiliki model yang tersedia. Aktifkan Basic atau paket lebih tinggi.',
+          code: 'plan_model_unavailable'
+        });
+        return;
+      }
+      sendJson(res, 200, {
+        ...result,
+        models: entitledModels,
+        defaultModel: entitledModels.some((model) => model.id === result.defaultModel)
+          ? result.defaultModel
+          : entitledModels[0].id,
+        plan
+      });
     } catch (error) {
-      sendJson(res, error.statusCode || 502, { error: error.message || 'Gagal memuat model dari provider.' });
+      sendJson(res, error.statusCode || (error instanceof AppsScriptError ? 503 : 502), {
+        error: error.message || 'Gagal memuat model dari provider.'
+      });
     }
     return;
   }
@@ -460,9 +487,29 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 403, { error: 'Permintaan tidak diizinkan.' });
       return;
     }
-    if (!await auth.requireAuthenticatedUser(req, res)) return;
+    const user = await auth.requireAuthenticatedUser(req, res);
+    if (!user) return;
     try {
       const body = await readRequestBody(req);
+      const currentSubscription = user.role === 'admin'
+        ? null
+        : await callAppsScript('subscription.current', { user_id: user.id });
+      const plan = user.role === 'admin' ? 'ultra' : normalizePlan(currentSubscription?.plan);
+      const requestedModel = typeof body.model === 'string' ? body.model.trim() : '';
+      if (requestedModel && !modelAllowed(plan, requestedModel)) {
+        sendJson(res, 403, { error: 'Model tersebut tidak termasuk dalam paket aktif Anda.', code: 'plan_model_forbidden' });
+        return;
+      }
+      if (body.codingMode && !hasFeature(plan, 'codingMode')) {
+        sendJson(res, 403, { error: 'Mode mitra coding tersedia mulai paket Pro.', code: 'plan_feature_forbidden' });
+        return;
+      }
+      const includesImage = Array.isArray(body.messages) &&
+        body.messages.some((message) => message?.image?.data);
+      if (includesImage && !hasFeature(plan, 'imageGeneration')) {
+        sendJson(res, 403, { error: 'Fitur gambar tersedia mulai paket Pro.', code: 'plan_feature_forbidden' });
+        return;
+      }
       const codingInstructions = body.planOnly
         ? '\n\nBuat rencana singkat untuk memenuhi permintaan terbaru pengguna. Tulis 3 sampai 5 langkah konkret dalam bahasa pengguna, satu langkah per baris. Jangan mulai mengerjakan atau menulis hasil akhirnya.'
         : (body.codingMode
@@ -476,7 +523,7 @@ const server = http.createServer(async (req, res) => {
         ...(Array.isArray(body.messages) ? body.messages : [{ role: 'user', content: body.message || '' }])
           .filter((message) => message && message.role !== 'system')
       ];
-      const chosenModel = typeof body.model === 'string' ? body.model.trim() : '';
+      const chosenModel = requestedModel;
       const provider = body.provider || 'gemini';
       if (!chosenModel) {
         sendJson(res, 400, { error: 'Pilih model yang tersedia sebelum mengirim pesan.' });
@@ -491,7 +538,9 @@ const server = http.createServer(async (req, res) => {
 
       sendJson(res, 200, { reply });
     } catch (error) {
-      const statusCode = error.message === 'Request too large' ? 413 : (isTransientProviderError(error) ? 503 : 500);
+      const statusCode = error.message === 'Request too large' ? 413
+        : error instanceof AppsScriptError ? 503
+          : (isTransientProviderError(error) ? 503 : 500);
       sendJson(res, statusCode, { error: error.message || 'Gagal menghasilkan jawaban dari AI.' });
     }
     return;
@@ -502,8 +551,17 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 403, { error: 'Permintaan tidak diizinkan.' });
       return;
     }
-    if (!await auth.requireAuthenticatedUser(req, res)) return;
+    const user = await auth.requireAuthenticatedUser(req, res);
+    if (!user) return;
     try {
+      const currentSubscription = user.role === 'admin'
+        ? null
+        : await callAppsScript('subscription.current', { user_id: user.id });
+      const plan = user.role === 'admin' ? 'ultra' : normalizePlan(currentSubscription?.plan);
+      if (!hasFeature(plan, 'imageGeneration')) {
+        sendJson(res, 403, { error: 'Pembuatan gambar tersedia mulai paket Pro.', code: 'plan_feature_forbidden' });
+        return;
+      }
       const body = await readRequestBody(req);
       const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
       const aspectRatio = typeof body.aspectRatio === 'string' ? body.aspectRatio : '1:1';
@@ -543,7 +601,9 @@ const server = http.createServer(async (req, res) => {
       const result = await makeGeminiImageRequest(prompt, aspectRatio, referenceImage);
       sendJson(res, 200, result);
     } catch (error) {
-      const statusCode = error.message === 'Request too large' ? 413 : (isTransientProviderError(error) ? 503 : 500);
+      const statusCode = error.message === 'Request too large' ? 413
+        : error instanceof AppsScriptError ? 503
+          : (isTransientProviderError(error) ? 503 : 500);
       sendJson(res, statusCode, { error: error.message || 'Gagal membuat gambar.' });
     }
     return;

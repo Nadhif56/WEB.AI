@@ -1060,6 +1060,10 @@ window.addEventListener('ai-gen-user-ready', (event) => {
   chatForm.querySelector('button[type="submit"]').disabled = false;
 }, { once: true });
 
+window.addEventListener('ai-gen-subscription-updated', () => {
+  loadAvailableModels(state.provider || 'gemini');
+});
+
 modelSelect.addEventListener('change', () => {
   state.model = modelSelect.value;
   if (state.provider && state.model) {

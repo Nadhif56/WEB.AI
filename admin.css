@@ -66,6 +66,7 @@ td select { max-width: 140px; min-height: 34px; }
 .row-actions .danger, .role-actions .danger { color: var(--danger); }
 .empty-state { padding: 23px; color: var(--muted); font-size: .8rem; }
 .inline-form, .news-form { display: grid; gap: 15px; padding: 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.redeem-admin-form { grid-template-columns: minmax(0, 1.3fr) minmax(140px, .7fr) auto; align-items: end; margin-bottom: 18px; }
 label { display: grid; gap: 7px; color: #4a5851; font-size: .72rem; font-weight: 600; }
 input, select, textarea { width: 100%; min-height: 39px; padding: 9px 10px; border: 1px solid #d5d9d0; border-radius: 4px; background: #fff; color: var(--ink); }
 textarea { resize: vertical; line-height: 1.55; }
@@ -136,6 +137,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   td::before { content: attr(data-label); color: #78837a; font-size: .61rem; font-weight: 700; text-transform: uppercase; }
   td:last-child { border-bottom: 0; }
   .role-list, .news-layout { grid-template-columns: 1fr; }
+  .redeem-admin-form { grid-template-columns: 1fr; }
   .inline-form { padding: 14px; }
   .news-form { padding: 14px; }
 }

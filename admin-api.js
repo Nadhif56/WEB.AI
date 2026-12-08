@@ -1,7 +1,8 @@
 const auth = require('./auth');
+const path = require('path');
 const { AppsScriptError, callAppsScript } = require('./apps-script-client');
 const storage = require('./storage');
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function sendJson(res, status, data) {
@@ -126,7 +127,8 @@ function validateNews(body) {
     : title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const thumbnailPath = typeof body.thumbnail_path === 'string' ? body.thumbnail_path.trim() : '';
-  if (thumbnailPath && !/^\/public\/uploads\/[a-f0-9-]+\.(?:jpg|png|webp)$/.test(thumbnailPath)) {
+  if (thumbnailPath && !/^\/public\/uploads\/[a-f0-9-]{36}\.(?:jpg|png|webp)$/i.test(thumbnailPath) &&
+      !storage.isPublicBlobUrl(thumbnailPath)) {
     throw validationError('Path thumbnail tidak valid.');
   }
   const status = body.status === 'published' ? 'published' : body.status === 'draft' ? 'draft' : null;
@@ -148,7 +150,7 @@ function decodeUpload(body) {
   if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw validationError('Data gambar tidak valid.');
   const bytes = Buffer.from(data, 'base64');
   if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) {
-    throw validationError('Ukuran gambar maksimal 5 MB.', bytes.length > MAX_UPLOAD_BYTES ? 413 : 400);
+    throw validationError('Ukuran gambar maksimal 3 MB.', bytes.length > MAX_UPLOAD_BYTES ? 413 : 400);
   }
   const signatures = [
     { extension: 'jpg', matches: bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff },
@@ -169,7 +171,17 @@ function decodeUpload(body) {
 async function saveUpload(req, res) {
   const body = await auth.readJsonBody(req, Math.ceil(MAX_UPLOAD_BYTES * 1.4) + 32 * 1024);
   const file = decodeUpload(body);
-  return storage.saveFile(file.bytes, file.extension);
+  return storage.saveFile(file.bytes, file.extension, { contentType: `image/${file.extension === 'jpg' ? 'jpeg' : file.extension}` });
+}
+
+function validateRedeemCode(body) {
+  const code = normalizeText(body.code, 64, 'Kode redeem', true).toUpperCase();
+  const plan = normalizeText(body.plan, 10, 'Paket', true).toLowerCase();
+  if (!/^[A-Z0-9][A-Z0-9-]{2,63}$/.test(code)) {
+    throw validationError('Kode hanya boleh berisi huruf, angka, dan tanda hubung.');
+  }
+  if (!['basic', 'pro', 'ultra'].includes(plan)) throw validationError('Pilih paket Basic, Pro, atau Ultra.');
+  return { code, plan };
 }
 
 async function handleAdminApi(req, res, url) {
@@ -242,6 +254,29 @@ async function handleAdminApi(req, res, url) {
       });
       return true;
     }
+    if (url.pathname === '/api/admin/redeems' && req.method === 'GET') {
+      const [redeems, users] = await Promise.all([
+        callAppsScript('redeem.list'),
+        listUsers()
+      ]);
+      const usersById = new Map(users.map((item) => [String(item.id), item]));
+      sendJson(res, 200, {
+        redeems: redeems.map((item) => ({
+          ...item,
+          redeemed_by_email: usersById.get(String(item.redeemed_by_user_id))?.email || ''
+        }))
+      });
+      return true;
+    }
+    if (url.pathname === '/api/admin/redeems' && req.method === 'POST') {
+      sendJson(res, 201, { redeem: await callAppsScript('redeem.create', validateRedeemCode(await auth.readJsonBody(req))) });
+      return true;
+    }
+    const redeemCode = url.pathname.match(/^\/api\/admin\/redeems\/([A-Z0-9-]{3,64})$/i)?.[1];
+    if (redeemCode && req.method === 'DELETE') {
+      sendJson(res, 200, await callAppsScript('redeem.delete', { code: redeemCode }));
+      return true;
+    }
     const newsId = url.pathname.match(/^\/api\/admin\/news\/([^/]+)$/)?.[1];
     if (newsId && req.method === 'PATCH') {
       if (!UUID_PATTERN.test(newsId)) throw validationError('ID berita tidak valid.');
@@ -262,9 +297,9 @@ async function handleAdminApi(req, res, url) {
   } catch (error) {
     console.error('Admin API failed:', error?.name || 'Error');
     const status = error.statusCode || (
-      ['email_exists', 'slug_exists', 'role_exists', 'role_in_use', 'system_role', 'last_admin', 'not_found'].includes(error.code)
+      ['email_exists', 'slug_exists', 'role_exists', 'role_in_use', 'system_role', 'last_admin', 'not_found', 'redeem_code_exists'].includes(error.code)
         ? error.code === 'not_found' ? 404 : 409
-        : error.code === 'invalid_request' ? 400
+        : ['invalid_request', 'invalid_redeem_code', 'invalid_plan'].includes(error.code) ? 400
           : error.code === 'payload_too_large' ? 413
             : error instanceof AppsScriptError && ['service_unavailable', 'service_not_configured'].includes(error.code) ? 503 : 500
     );

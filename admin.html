@@ -34,6 +34,7 @@
           <button class="admin-tab is-active" data-panel="usersPanel" type="button"><span>01</span> Pengguna</button>
           <button class="admin-tab" data-panel="rolesPanel" type="button"><span>02</span> Role</button>
           <button class="admin-tab" data-panel="newsPanel" type="button"><span>03</span> Berita</button>
+          <button class="admin-tab" data-panel="redeemsPanel" type="button"><span>04</span> Redeem</button>
         </nav>
         <p class="sidebar-help">Perubahan disimpan ke Google Spreadsheet.</p>
       </aside>
@@ -96,7 +97,7 @@
               <label>Slug<input name="slug" required maxlength="120" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" /></label>
               <label>Ringkasan<textarea name="excerpt" required rows="3" maxlength="280"></textarea></label>
               <label>Konten<textarea name="content" required rows="9" maxlength="50000"></textarea></label>
-              <label>Thumbnail (JPG, PNG, WebP, maks. 5 MB)<input id="thumbnailFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
+              <label>Thumbnail (JPG, PNG, WebP, maks. 3 MB)<input id="thumbnailFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /></label>
               <input type="hidden" name="thumbnail_path" />
               <img id="thumbnailPreview" class="thumbnail-preview" alt="Pratinjau thumbnail berita" hidden />
               <article class="news-preview" aria-live="polite">
@@ -114,6 +115,30 @@
               <h3>Daftar berita</h3>
               <div id="newsList" class="news-list" aria-live="polite">Memuat berita...</div>
             </div>
+          </div>
+        </section>
+
+        <section id="redeemsPanel" class="admin-panel" aria-labelledby="redeemsTitle" hidden>
+          <div class="panel-heading">
+            <div><p class="section-index">04 / PAKET</p><h2 id="redeemsTitle">Kode redeem</h2></div>
+            <p>Kode hanya dapat dipakai satu kali. Paket aktif akan ditambah 30 hari saat kode diklaim.</p>
+          </div>
+          <form id="redeemAdminForm" class="inline-form redeem-admin-form">
+            <label>Kode baru<input name="code" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9-]{2,63}" autocomplete="off" placeholder="Contoh: PRO-1234-ABCD" /></label>
+            <label>Paket
+              <select name="plan" required>
+                <option value="basic">Basic</option>
+                <option value="pro">Pro</option>
+                <option value="ultra">Ultra</option>
+              </select>
+            </label>
+            <button class="button button-primary" type="submit">Tambahkan kode</button>
+          </form>
+          <div class="table-wrap redeem-table-wrap">
+            <table>
+              <thead><tr><th>Kode</th><th>Paket</th><th>Status</th><th>Dipakai oleh</th><th>Aksi</th></tr></thead>
+              <tbody id="redeemsBody"><tr><td colspan="5">Memuat kode redeem...</td></tr></tbody>
+            </table>
           </div>
         </section>
       </main>

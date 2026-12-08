@@ -82,12 +82,6 @@
           </div>
         </div>
 
-        <div class="sidebar-footer">
-          <div class="sidebar-note">
-            <span class="sidebar-note-dot"></span>
-            <span>Jalankan <code>npm start</code>, lalu buka aplikasi di port 3000.</span>
-          </div>
-        </div>
       </aside>
 
       <button id="sidebarBackdrop" class="sidebar-backdrop" type="button" aria-label="Tutup menu" hidden></button>
@@ -110,12 +104,6 @@
               <span class="status-pill-dot"></span>
               <span>Gemini</span>
             </div>
-            <button class="upgrade-btn" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 2l2.6 6.7L22 12l-7.4 3.3L12 22l-2.6-6.7L2 12l7.4-3.3L12 2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-              </svg>
-              Upgrade
-            </button>
             <button id="themeToggle" class="icon-btn theme-toggle" type="button" aria-label="Ganti tema">
               <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/>
@@ -125,14 +113,58 @@
                 <path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
               </svg>
             </button>
-            <div class="account-menu">
-              <img id="accountAvatar" class="account-avatar" alt="" hidden />
-              <div class="account-details">
-                <span id="accountName" class="account-name">Memuat akun…</span>
-                <span id="accountEmail" class="account-email"></span>
-                <a class="account-password-link" href="/change-password">Ganti sandi</a>
-              </div>
-              <button id="logoutButton" class="logout-button" type="button">Keluar</button>
+            <div class="profile-menu">
+              <button id="profileTrigger" class="profile-trigger" type="button" aria-label="Buka menu profil" aria-expanded="false" aria-controls="profilePopover">
+                <img id="accountAvatar" class="profile-trigger-image" alt="" hidden />
+                <span id="accountInitials" class="profile-initials" aria-hidden="true">U</span>
+              </button>
+              <section id="profilePopover" class="profile-popover" aria-label="Menu profil dan paket" hidden>
+                <div class="profile-identity">
+                  <div class="popover-avatar-wrap">
+                    <img id="popoverAvatar" class="popover-avatar" alt="" hidden />
+                    <span id="popoverInitials" class="popover-initials" aria-hidden="true">U</span>
+                    <button id="changeAvatarButton" class="avatar-edit" type="button" aria-label="Unggah atau ganti foto profil">+</button>
+                  </div>
+                  <input id="avatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                  <div class="profile-identity-copy">
+                    <strong id="accountName">Memuat akun…</strong>
+                    <span id="accountEmail"></span>
+                  </div>
+                </div>
+                <div class="profile-plan-status">
+                  <div><span>Paket saat ini</span><strong id="currentPlan">Memuat…</strong></div>
+                  <p id="planExpiry">Memuat masa aktif…</p>
+                </div>
+                <div class="profile-plans">
+                  <h2>Pilih paket</h2>
+                  <article class="profile-plan-card">
+                    <div><strong>Basic</strong><span>Model Flash dan Lite</span></div>
+                    <a class="plan-order-link" data-plan="Basic" href="mailto:dragonstrong666@gmail.com?subject=Pesan%20Paket%20Basic">Pesan</a>
+                  </article>
+                  <article class="profile-plan-card">
+                    <div><strong>Pro</strong><span>Model menengah, mode coding & gambar</span></div>
+                    <a class="plan-order-link" data-plan="Pro" href="mailto:dragonstrong666@gmail.com?subject=Pesan%20Paket%20Pro">Pesan</a>
+                  </article>
+                  <article class="profile-plan-card">
+                    <div><strong>Ultra</strong><span>Akses semua model dan fitur</span></div>
+                    <a class="plan-order-link" data-plan="Ultra" href="mailto:dragonstrong666@gmail.com?subject=Pesan%20Paket%20Ultra">Pesan</a>
+                  </article>
+                  <p class="profile-plan-note">Paket aktif 30 hari. Redeem saat paket masih aktif akan menambahkan 30 hari.</p>
+                </div>
+                <form id="redeemForm" class="redeem-form">
+                  <label for="redeemCode">Kode redeem</label>
+                  <div class="redeem-input-row">
+                    <input id="redeemCode" name="code" maxlength="64" autocomplete="off" autocapitalize="characters" placeholder="Contoh: PRO-1234-ABCD" required />
+                    <button id="redeemSubmit" type="submit">Aktifkan</button>
+                  </div>
+                  <p id="profileFeedback" class="profile-feedback" role="status" hidden></p>
+                </form>
+                <div class="profile-menu-footer">
+                  <a id="adminDashboardLink" href="/admin" hidden>Dashboard Admin</a>
+                  <a href="/change-password">Ganti sandi</a>
+                  <button id="logoutButton" class="logout-button" type="button">Keluar</button>
+                </div>
+              </section>
             </div>
           </div>
           <span id="accountStatus" class="account-status" role="status" hidden></span>

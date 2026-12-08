@@ -2,6 +2,8 @@ const adminNotice = document.getElementById('adminNotice');
 const usersBody = document.getElementById('usersBody');
 const rolesList = document.getElementById('rolesList');
 const newsList = document.getElementById('newsList');
+const redeemsBody = document.getElementById('redeemsBody');
+const redeemAdminForm = document.getElementById('redeemAdminForm');
 const newsForm = document.getElementById('newsForm');
 const userSearch = document.getElementById('userSearch');
 const thumbnailFile = document.getElementById('thumbnailFile');
@@ -14,6 +16,7 @@ const panels = [...document.querySelectorAll('.admin-panel')];
 let users = [];
 let roles = [];
 let newsItems = [];
+let redeemItems = [];
 
 function showNotice(message, isError = false) {
   adminNotice.textContent = message;
@@ -322,6 +325,80 @@ async function loadNews() {
   renderNews();
 }
 
+function renderRedeems() {
+  redeemsBody.replaceChildren();
+  if (!redeemItems.length) {
+    const row = document.createElement('tr');
+    const cell = createCell('', 'Belum ada kode redeem.');
+    cell.colSpan = 5;
+    row.appendChild(cell);
+    redeemsBody.appendChild(row);
+    return;
+  }
+  redeemItems.forEach((item) => {
+    const row = document.createElement('tr');
+    const used = String(item.status).toLowerCase() === 'used';
+    const redeemedDate = item.redeemed_at ? new Date(item.redeemed_at) : null;
+    const usedBy = used
+      ? `${item.redeemed_by_email || 'Akun dihapus'}${redeemedDate && !Number.isNaN(redeemedDate.getTime()) ? ` · ${redeemedDate.toLocaleDateString('id-ID')}` : ''}`
+      : '—';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'danger';
+    remove.textContent = 'Hapus';
+    remove.addEventListener('click', async () => {
+      if (!window.confirm(`Hapus kode ${item.code}?${used ? ' Kode ini sudah pernah dipakai.' : ''}`)) return;
+      remove.disabled = true;
+      try {
+        await api(`/api/admin/redeems/${encodeURIComponent(item.code)}`, { method: 'DELETE' });
+        await loadRedeems();
+        showNotice('Kode redeem berhasil dihapus.');
+      } catch (error) {
+        showNotice(error.message, true);
+      } finally {
+        remove.disabled = false;
+      }
+    });
+    const action = document.createElement('div');
+    action.className = 'row-actions';
+    action.appendChild(remove);
+    row.append(
+      createCell('Kode', item.code),
+      createCell('Paket', String(item.plan || '').toUpperCase()),
+      createCell('Status', used ? 'Sudah dipakai' : 'Tersedia'),
+      createCell('Dipakai oleh', usedBy),
+      createCell('Aksi', action)
+    );
+    redeemsBody.appendChild(row);
+  });
+}
+
+async function loadRedeems() {
+  redeemItems = (await api('/api/admin/redeems')).redeems;
+  renderRedeems();
+}
+
+redeemAdminForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submitButton = form.querySelector('button[type="submit"]');
+  const data = Object.fromEntries(new FormData(form).entries());
+  submitButton.disabled = true;
+  try {
+    await api('/api/admin/redeems', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+    form.reset();
+    await loadRedeems();
+    showNotice('Kode redeem berhasil ditambahkan.');
+  } catch (error) {
+    showNotice(error.message, true);
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+
 function populateNewsForm(item) {
   for (const [key, value] of Object.entries(item)) {
     const field = newsForm.elements.namedItem(key);
@@ -355,9 +432,9 @@ function updateNewsPreview() {
 thumbnailFile.addEventListener('change', async () => {
   const file = thumbnailFile.files[0];
   if (!file) return;
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 3 * 1024 * 1024) {
     thumbnailFile.value = '';
-    showNotice('Pilih gambar JPG, PNG, atau WebP maksimal 5 MB.', true);
+    showNotice('Pilih gambar JPG, PNG, atau WebP maksimal 3 MB.', true);
     return;
   }
   try {
@@ -368,8 +445,9 @@ thumbnailFile.addEventListener('change', async () => {
       method: 'POST',
       body: JSON.stringify({ name: file.name, mimeType: file.type, dataBase64: btoa(binary) })
     });
-    newsForm.elements.namedItem('thumbnail_path').value = uploaded.path;
-    thumbnailPreview.src = uploaded.path;
+    const imageUrl = uploaded.url || uploaded.path;
+    newsForm.elements.namedItem('thumbnail_path').value = imageUrl;
+    thumbnailPreview.src = imageUrl;
     thumbnailPreview.hidden = false;
     showNotice('Thumbnail berhasil diunggah.');
   } catch (error) {
@@ -438,6 +516,7 @@ document.querySelectorAll('.admin-tab').forEach((tab) => {
       if (tab.dataset.panel === 'usersPanel') await loadUsers();
       if (tab.dataset.panel === 'rolesPanel') await loadRoles();
       if (tab.dataset.panel === 'newsPanel') await loadNews();
+      if (tab.dataset.panel === 'redeemsPanel') await loadRedeems();
     } catch (error) {
       showNotice(error.message, true);
     }

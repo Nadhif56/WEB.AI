@@ -7,7 +7,16 @@ const UPLOAD_DIRECTORY = path.join(ROOT, 'public', 'uploads');
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const UPLOAD_PATH_PATTERN = /^\/public\/uploads\/[a-f0-9-]{36}\.(?:jpg|png|webp)$/i;
 
-async function saveFile(bytes, extension) {
+function isPublicBlobUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname.endsWith('.public.blob.vercel-storage.com');
+  } catch {
+    return false;
+  }
+}
+
+async function saveFile(bytes, extension, options = {}) {
   if (!Buffer.isBuffer(bytes) || !bytes.length || bytes.length > MAX_FILE_BYTES) {
     const error = new Error('Ukuran gambar maksimal 5 MB.');
     error.statusCode = 413;
@@ -20,6 +29,32 @@ async function saveFile(bytes, extension) {
   }
 
   const filename = `${crypto.randomUUID()}.${extension}`;
+  if (process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN) {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      const storageError = new Error('BLOB_READ_WRITE_TOKEN belum dikonfigurasi untuk upload production.');
+      storageError.statusCode = 503;
+      throw storageError;
+    }
+    try {
+      const { put } = await import('@vercel/blob');
+      const blob = await put(`${options.prefix || 'uploads'}/${filename}`, bytes, {
+        access: 'public',
+        addRandomSuffix: false,
+        contentType: options.contentType || `image/${extension === 'jpg' ? 'jpeg' : extension}`
+      });
+      return { url: blob.url, name: filename };
+    } catch (error) {
+      if (error.code === 'BLOB_READ_WRITE_TOKEN_REQUIRED' ||
+          error.code === 'store_not_found' ||
+          error.name === 'BlobStoreNotFoundError') {
+        const storageError = new Error('Vercel Blob belum dikonfigurasi untuk project ini.');
+        storageError.statusCode = 503;
+        throw storageError;
+      }
+      throw error;
+    }
+  }
+
   const target = path.join(UPLOAD_DIRECTORY, filename);
   try {
     await fs.promises.mkdir(UPLOAD_DIRECTORY, { recursive: true });
@@ -36,6 +71,11 @@ async function saveFile(bytes, extension) {
 }
 
 async function deleteFile(publicPath) {
+  if (isPublicBlobUrl(publicPath)) {
+    const { del } = await import('@vercel/blob');
+    await del(publicPath);
+    return true;
+  }
   if (typeof publicPath !== 'string' || !UPLOAD_PATH_PATTERN.test(publicPath)) {
     const error = new Error('Path file tidak valid.');
     error.statusCode = 400;
@@ -51,4 +91,4 @@ async function deleteFile(publicPath) {
   }
 }
 
-module.exports = { saveFile, deleteFile };
+module.exports = { saveFile, deleteFile, isPublicBlobUrl };
