@@ -116,13 +116,23 @@
             <div class="profile-menu">
               <button id="profileTrigger" class="profile-trigger" type="button" aria-label="Buka menu profil" aria-expanded="false" aria-controls="profilePopover">
                 <img id="accountAvatar" class="profile-trigger-image" alt="" hidden />
-                <span id="accountInitials" class="profile-initials" aria-hidden="true">U</span>
+                <span id="accountAvatarPlaceholder" class="profile-avatar-placeholder" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7" />
+                    <path d="M5.5 20a6.5 6.5 0 0 1 13 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                  </svg>
+                </span>
               </button>
               <section id="profilePopover" class="profile-popover" aria-label="Menu profil dan paket" hidden>
                 <div class="profile-identity">
                   <div class="popover-avatar-wrap">
                     <img id="popoverAvatar" class="popover-avatar" alt="" hidden />
-                    <span id="popoverInitials" class="popover-initials" aria-hidden="true">U</span>
+                    <span id="popoverAvatarPlaceholder" class="profile-avatar-placeholder" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7" />
+                        <path d="M5.5 20a6.5 6.5 0 0 1 13 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                      </svg>
+                    </span>
                     <button id="changeAvatarButton" class="avatar-edit" type="button" aria-label="Unggah atau ganti foto profil">+</button>
                   </div>
                   <input id="avatarInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />

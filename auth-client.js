@@ -1,9 +1,9 @@
 const accountName = document.getElementById('accountName');
 const accountEmail = document.getElementById('accountEmail');
 const accountAvatar = document.getElementById('accountAvatar');
-const accountInitials = document.getElementById('accountInitials');
+const accountAvatarPlaceholder = document.getElementById('accountAvatarPlaceholder');
 const popoverAvatar = document.getElementById('popoverAvatar');
-const popoverInitials = document.getElementById('popoverInitials');
+const popoverAvatarPlaceholder = document.getElementById('popoverAvatarPlaceholder');
 const profileTrigger = document.getElementById('profileTrigger');
 const profilePopover = document.getElementById('profilePopover');
 const avatarInput = document.getElementById('avatarInput');
@@ -15,32 +15,20 @@ const redeemInput = document.getElementById('redeemCode');
 const redeemSubmit = document.getElementById('redeemSubmit');
 let subscriptionRefreshTimer = null;
 
-function initialsFor(name, email) {
-  const firstCharacter = Array.from(String(name || email || 'U').trim())[0] || 'U';
-  return firstCharacter.toLocaleUpperCase('id-ID');
-}
-
-function hueForUser(user) {
-  const source = String(user.id || user.email || user.name || 'user');
-  let hash = 0;
-  for (const character of source) hash = (hash * 31 + character.codePointAt(0)) % 360;
-  return hash;
-}
-
-function setAvatar(image, fallback, picture) {
+function setAvatar(image, placeholder, picture) {
   if (picture) {
     image.src = picture;
     image.hidden = false;
-    fallback.hidden = true;
+    placeholder.hidden = true;
     image.onerror = () => {
       image.hidden = true;
-      fallback.hidden = false;
+      placeholder.hidden = false;
       image.removeAttribute('src');
     };
   } else {
     image.hidden = true;
     image.removeAttribute('src');
-    fallback.hidden = false;
+    placeholder.hidden = false;
   }
 }
 
@@ -109,15 +97,10 @@ function showProfileFeedback(message, isError = false) {
 function applyAccount(data) {
   const user = data.user;
   const subscription = data.subscription;
-  const initials = initialsFor(user.name, user.email);
   accountName.textContent = user.name || user.email;
   accountEmail.textContent = user.email;
-  profileTrigger.style.setProperty('--avatar-hue', hueForUser(user));
-  document.querySelector('.popover-avatar-wrap').style.setProperty('--avatar-hue', hueForUser(user));
-  accountInitials.textContent = initials;
-  popoverInitials.textContent = initials;
-  setAvatar(accountAvatar, accountInitials, user.picture);
-  setAvatar(popoverAvatar, popoverInitials, user.picture);
+  setAvatar(accountAvatar, accountAvatarPlaceholder, user.picture);
+  setAvatar(popoverAvatar, popoverAvatarPlaceholder, user.picture);
   document.getElementById('adminDashboardLink').hidden = user.role !== 'admin';
   renderSubscription(subscription);
   updateOrderLinks(user);
