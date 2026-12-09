@@ -1,128 +1,523 @@
 <!DOCTYPE html>
-<html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f4ef" />
-    <meta name="description" content="Ruang percakapan AI untuk menemukan ide, menulis, membuat kode, dan menciptakan visual." />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="AI-GEN — Awali ide dengan percakapan" />
-    <meta property="og:description" content="Tanyakan apa saja, jelajahi kemungkinan, lalu ubah pikiran Anda menjadi sesuatu yang nyata." />
-    <meta property="og:image" content="/public/images/hero-chat.svg" />
-    <title>AI-GEN — Awali ide dengan percakapan</title>
-    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/landing.css" />
-    <script src="/site-config.js" defer></script>
-    <script src="/landing.js" defer></script>
-  </head>
-  <body>
-    <a class="skip-link" href="#main-content" data-copy="skipLink">Lewati ke konten utama</a>
-    <header class="site-header">
-      <div class="header-inner">
-        <a class="brand" href="/" aria-label="AI-GEN, beranda">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <path d="M16 3 4 9.5v13L16 29l12-6.5v-13L16 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-              <path d="M16 29V16M4 9.5 16 16l12-6.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-              <circle cx="16" cy="16" r="2" fill="currentColor" />
-            </svg>
-          </span>
-          <span data-copy="brandName">AI-GEN</span>
-        </a>
-        <button id="navToggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="primaryNav" aria-label="Buka menu navigasi">
-          <span></span><span></span>
-        </button>
-        <nav id="primaryNav" class="primary-nav" aria-label="Navigasi utama"></nav>
-      </div>
-    </header>
+<html lang="id" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#04070E" />
+  <meta name="description" content="Ruang kerja AI generatif untuk menemukan ide, menulis presisi, membedah kode, dan menciptakan visual dalam satu orbit interaktif." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AI-GEN — Ruang Kerja AI Generatif" />
+  <meta property="og:description" content="Setiap ide besar dimulai dari satu percakapan. Ajukan pertanyaan, uji skenario liar, dan ubah intuisi menjadi karya nyata." />
+  <meta property="og:image" content="/public/images/hero-chat.svg" />
+  <title>AI-GEN — Ruang Kerja AI Generatif</title>
+  <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#2ECC8F',
+            'on-primary': '#04070E',
+            'primary-glow': '#34D399',
+            'on-primary-glow': '#04070E',
+            'primary-container': '#0B2920',
+            'on-primary-container': '#6BFCBB',
+            'surface': '#04070E',
+            'on-surface': '#F4F7FB',
+            'surface-container-low': '#070B14',
+            'surface-container': '#0A101D',
+            'surface-container-high': '#11192B',
+            'on-surface-variant': '#9AA6B8',
+            'outline': '#2A3548',
+            'outline-variant': '#1B2436',
+            'error': '#FF5449',
+            'on-error': '#04070E',
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '10px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '24px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '64px',
+            'page-margin': '24px',
+          },
+          fontFamily: {
+            'display': ['"Instrument Serif"', 'sans-serif'],
+            'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'mono': ['"Red Hat Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-xl': ['60px', { lineHeight: '66px', letterSpacing: '-1.5px', fontWeight: '600' }],
+            'display-xl-mobile': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '600' }],
+            'display-serif': ['64px', { lineHeight: '68px', letterSpacing: '-0.5px', fontWeight: '400' }],
+            'display-serif-mobile': ['38px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '400' }],
+            'headline-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.8px', fontWeight: '600' }],
+            'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+            'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '1.2px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.4px', fontWeight: '400' }],
+          },
+          transitionDuration: {
+            'state-change': '150ms',
+            'surface-enter': '300ms',
+          },
+          transitionTimingFunction: {
+            'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+            'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
 
-    <main id="main-content">
-      <section class="hero section-wrap" aria-labelledby="heroTitle">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-mark"></span> <span data-copy="heroEyebrow">RUANG KERJA AI ANDA</span></p>
-          <h1 id="heroTitle"><span data-copy="heroTitleLead">Ide besar dimulai dari</span> <span class="text-accent" data-copy="heroTitleAccent">satu percakapan.</span></h1>
-          <p class="hero-description" data-copy="heroDescription">Tanyakan apa saja, jelajahi kemungkinan, lalu ubah pikiran Anda menjadi sesuatu yang nyata.</p>
-          <div class="hero-actions">
-            <a class="button button-primary" href="/login"><span data-copy="startAction">Mulai percakapan</span> <span aria-hidden="true">↗</span></a>
-            <a class="text-link" href="#tentang"><span data-copy="heroSecondaryAction">Kenali AI-GEN</span> <span aria-hidden="true">↓</span></a>
+    .cosmic-fallback-bg {
+      background:
+        radial-gradient(ellipse 60% 34% at 50% 24%, rgba(46, 204, 143, 0.16) 0%, rgba(10, 16, 29, 0.4) 48%, transparent 82%),
+        #04070E;
+    }
+
+    .cosmic-hairline {
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .hero-readability-scrim {
+      background: radial-gradient(ellipse 74% 64% at 50% 50%, rgba(4, 7, 14, 0.88) 0%, rgba(4, 7, 14, 0.56) 55%, rgba(4, 7, 14, 0) 100%);
+    }
+
+    #galaxy-canvas {
+      touch-action: pan-y;
+    }
+
+    /* Interactive Card Glow & Scroll Reveal */
+    .cosmic-card {
+      position: relative;
+      overflow: hidden;
+      transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease, background-color 200ms ease, box-shadow 260ms ease;
+    }
+
+    .cosmic-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(320px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(46, 204, 143, 0.13), transparent 60%);
+      opacity: 0;
+      transition: opacity 260ms ease;
+      pointer-events: none;
+    }
+
+    .cosmic-card:hover::before {
+      opacity: 1;
+    }
+
+    .cosmic-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 18px 40px -15px rgba(46, 204, 143, 0.18);
+    }
+
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 550ms cubic-bezier(0.16, 1, 0.3, 1), transform 550ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal-item {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      .cosmic-card:hover {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <!-- Main Page Shell -->
+  <div id="cosmic-page-wrapper" class="relative min-h-screen flex flex-col cosmic-fallback-bg overflow-hidden">
+
+    <!-- Full-Page Cosmic Starfield & Interactive Spiral Galaxies Canvas -->
+    <div class="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+      <canvas id="galaxy-canvas" class="w-full h-full block pointer-events-auto cursor-grab active:cursor-grabbing"></canvas>
+    </div>
+
+    <div class="relative z-10 flex-1 flex flex-col">
+
+      <!-- Navbar -->
+      <header class="sticky top-0 z-40 border-b cosmic-hairline bg-surface/80 backdrop-blur-md">
+        <div class="max-w-[1200px] mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-lg">
+          <a href="#top" class="inline-flex items-center gap-gutter-sm group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-md border cosmic-hairline bg-surface-container text-primary transition-colors duration-state-change group-hover:border-primary">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2.5L20.2 7.25V16.75L12 21.5L3.8 16.75V7.25L12 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.5" />
+                <path d="M12 2.5V9M20.2 16.75L14.6 13.5M3.8 16.75L9.4 13.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="font-headline text-title-lg text-on-surface tracking-tight whitespace-nowrap">AI-GEN</span>
+          </a>
+
+          <!-- Desktop Navigation -->
+          <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-gutter-xl">
+            <a href="#tentang" class="font-label text-label-lg text-on-surface-variant transition-colors duration-state-change hover:text-on-surface">Tentang</a>
+            <a href="#kemampuan" class="font-label text-label-lg text-on-surface-variant transition-colors duration-state-change hover:text-on-surface">Kemampuan</a>
+            <a href="#inspirasi" class="font-label text-label-lg text-on-surface-variant transition-colors duration-state-change hover:text-on-surface">Inspirasi</a>
+            <a href="#berita" class="font-label text-label-lg text-on-surface-variant transition-colors duration-state-change hover:text-on-surface">Kabar</a>
+          </nav>
+
+          <!-- Primary CTA + Mobile Menu Toggle -->
+          <div class="flex items-center gap-gutter-sm">
+            <a href="/login" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-6 py-3 text-on-primary transition-colors duration-state-change ease-state-change hover:bg-primary-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-glow">
+              <span class="font-label text-label-lg whitespace-nowrap">Mulai Percakapan</span>
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_outward</span>
+            </a>
+
+            <button id="mobile-menu-btn" type="button" aria-label="Buka menu navigasi" aria-expanded="false" class="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full border cosmic-hairline bg-surface-container text-on-surface hover:border-primary">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+            </button>
           </div>
-          <div class="hero-caption"><span class="caption-dot"></span> <span data-copy="heroCaption">Satu ruang untuk berpikir, mencoba, dan membuat.</span></div>
         </div>
-        <div class="hero-art">
-          <div class="art-orbit orbit-a"></div>
-          <div class="art-orbit orbit-b"></div>
-          <div class="art-index">01 <span>/</span> 04</div>
-          <img src="/public/images/hero-chat.svg" alt="Ilustrasi percakapan dengan AI-GEN" data-copy-alt="heroImageAlt" width="1200" height="900" fetchpriority="high" />
-          <div class="art-label"><span>IDE → KEMUNGKINAN</span><span class="art-label-line"></span></div>
-        </div>
-      </section>
 
-      <section id="tentang" class="about-section section-wrap" aria-labelledby="aboutTitle">
-        <div class="section-kicker"><span>01</span><span class="kicker-rule"></span><span data-copy="aboutLabel">TENTANG AI-GEN</span></div>
-        <div class="about-grid">
-          <h2 id="aboutTitle"><span data-copy="aboutTitleLead">Satu ruang.</span><br /><span class="text-accent" data-copy="aboutTitleAccent">Banyak kemungkinan.</span></h2>
-          <div class="about-copy">
-            <p data-copy="aboutDescription">AI-GEN adalah website untuk memulai percakapan dengan AI—membantu Anda mengeksplorasi ide, menyusun kata, memahami kode, dan membuat visual dari satu ruang kerja.</p>
-            <p class="about-note" data-copy="aboutNote">Mulai dengan rasa ingin tahu. Lanjutkan dengan ide Anda sendiri.</p>
+        <!-- Mobile Dropdown Nav -->
+        <div id="mobile-menu" class="hidden md:hidden border-t cosmic-hairline bg-surface-container-low px-gutter-lg py-gutter-md">
+          <nav aria-label="Navigasi seluler" class="flex flex-col gap-gutter-md">
+            <a href="#tentang" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface py-1">Tentang</a>
+            <a href="#kemampuan" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface py-1">Kemampuan</a>
+            <a href="#inspirasi" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface py-1">Inspirasi</a>
+            <a href="#berita" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface py-1">Kabar</a>
+          </nav>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main id="top" class="flex-1">
+
+        <!-- HERO SECTION -->
+        <section class="relative pt-16 pb-20 md:pt-28 md:pb-32 overflow-hidden">
+          <div class="max-w-[1200px] mx-auto px-gutter-lg relative">
+            <div class="max-w-3xl mx-auto text-center flex flex-col items-center gap-gutter-lg hero-readability-scrim rounded-xl py-8 px-4">
+              <!-- Eyebrow Tag -->
+              <div class="inline-flex items-center gap-gutter-sm rounded-full border cosmic-hairline bg-surface-container/80 px-4 py-1.5 backdrop-blur-sm">
+                <span class="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" aria-hidden="true"></span>
+                <span class="font-mono text-label-sm uppercase text-primary">RUANG KERJA AI GENERATIF</span>
+              </div>
+
+              <!-- Main Headline -->
+              <h1 class="font-headline text-display-xl-mobile md:text-display-xl text-on-surface text-balance">
+                Setiap ide besar dimulai dari <em class="font-display italic text-display-serif-mobile md:text-display-serif text-primary font-normal">satu percakapan.</em>
+              </h1>
+
+              <!-- Subheadline -->
+              <p class="font-body text-body-lg text-on-surface-variant max-w-2xl text-pretty">
+                Ajukan pertanyaan, uji skenario liar, dan ubah intuisi menjadi karya nyata dalam satu ruang interaktif.
+              </p>
+
+              <!-- Action Buttons -->
+              <div class="flex flex-wrap items-center justify-center gap-gutter-md pt-2">
+                <a href="/login" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-7 py-3.5 text-on-primary transition-all duration-state-change ease-state-change hover:bg-primary-glow hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-glow">
+                  <span class="font-label text-label-lg whitespace-nowrap">Mulai Percakapan</span>
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_outward</span>
+                </a>
+
+                <a href="#tentang" class="inline-flex items-center justify-center gap-gutter-sm rounded-full border cosmic-hairline bg-surface-container/80 px-7 py-3.5 text-on-surface transition-all duration-state-change ease-state-change hover:border-primary hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span class="font-label text-label-lg whitespace-nowrap">Jelajahi AI-GEN</span>
+                </a>
+              </div>
+
+              <!-- Interactive Galaxy Hint -->
+              <div class="inline-flex items-center gap-2 text-mono-sm font-mono text-on-surface-variant/85 pt-2">
+                <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">drag_pan</span>
+                <span>Arahkan kursor atau sentuh untuk memutar orbit galaksi</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 01 — TENTANG AI-GEN -->
+        <section id="tentang" class="border-t cosmic-hairline bg-surface/25 py-20 md:py-28">
+          <div class="max-w-[1200px] mx-auto px-gutter-lg reveal-item">
+            <div class="mb-10">
+              <span class="inline-block font-mono text-label-sm uppercase text-primary">01 — TENTANG AI-GEN</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+              <div class="lg:col-span-5">
+                <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+                  Satu orbit. Ribuan kemungkinan.
+                </h2>
+              </div>
+
+              <div class="lg:col-span-7 flex flex-col gap-gutter-lg max-w-prose">
+                <p class="font-body text-body-lg text-on-surface-variant text-pretty">
+                  AI-GEN menghadirkan ruang percakapan cerdas untuk mengurai gagasan kompleks, menyusun tulisan, membedah kode, dan merancang visual tanpa berpindah-pindah aplikasi.
+                </p>
+
+                <blockquote class="border-l-2 border-primary pl-gutter-lg py-1">
+                  <p class="font-headline text-title-lg text-on-surface text-pretty">
+                    Mulai dari satu rasa ingin tahu, lalu dorong batasnya bersama AI-GEN.
+                  </p>
+                </blockquote>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 02 — KEMAMPUAN UTAMA -->
+        <section id="kemampuan" class="border-t cosmic-hairline bg-surface/20 py-20 md:py-28">
+          <div class="max-w-[1200px] mx-auto px-gutter-lg">
+            <div class="flex flex-col gap-gutter-md max-w-2xl mb-14 reveal-item">
+              <span class="inline-block font-mono text-label-sm uppercase text-primary">02 — KEMAMPUAN INTI</span>
+
+              <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+                Percakapan yang membawa ide melaju lebih jauh.
+              </h2>
+
+              <p class="font-body text-body-lg text-on-surface-variant text-pretty">
+                Dari sketsa pikiran awal hingga hasil akhir yang siap dibagikan—semuanya bergerak mengikuti alur kerjamu.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+              <article class="cosmic-card reveal-item h-full flex flex-col justify-between gap-gutter-xl rounded-lg border cosmic-hairline bg-surface-container/55 backdrop-blur-md p-gutter-lg hover:border-primary hover:bg-surface-container-high/70">
+                <header class="flex items-center justify-between gap-gutter-md">
+                  <span class="font-mono text-label-sm text-primary tabular-nums">01</span>
+                  <span class="inline-flex h-10 w-10 items-center justify-center rounded-md border cosmic-hairline bg-surface-container-high/80 text-primary">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">hub</span>
+                  </span>
+                </header>
+                <div class="flex flex-col gap-gutter-sm">
+                  <h3 class="font-title text-title-lg text-on-surface">Peta Gagasan</h3>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                    Urai masalah rumit, temukan sudut pandang baru, dan susun kerangka berpikir yang terstruktur.
+                  </p>
+                </div>
+              </article>
+
+              <article class="cosmic-card reveal-item h-full flex flex-col justify-between gap-gutter-xl rounded-lg border cosmic-hairline bg-surface-container/55 backdrop-blur-md p-gutter-lg hover:border-primary hover:bg-surface-container-high/70">
+                <header class="flex items-center justify-between gap-gutter-md">
+                  <span class="font-mono text-label-sm text-primary tabular-nums">02</span>
+                  <span class="inline-flex h-10 w-10 items-center justify-center rounded-md border cosmic-hairline bg-surface-container-high/80 text-primary">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">edit_note</span>
+                  </span>
+                </header>
+                <div class="flex flex-col gap-gutter-sm">
+                  <h3 class="font-title text-title-lg text-on-surface">Tulisan Presisi</h3>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                    Kembangkan draf, ringkasan, dan narasi tajam sesuai konteks serta nada yang kamu inginkan.
+                  </p>
+                </div>
+              </article>
+
+              <article class="cosmic-card reveal-item h-full flex flex-col justify-between gap-gutter-xl rounded-lg border cosmic-hairline bg-surface-container/55 backdrop-blur-md p-gutter-lg hover:border-primary hover:bg-surface-container-high/70">
+                <header class="flex items-center justify-between gap-gutter-md">
+                  <span class="font-mono text-label-sm text-primary tabular-nums">03</span>
+                  <span class="inline-flex h-10 w-10 items-center justify-center rounded-md border cosmic-hairline bg-surface-container-high/80 text-primary">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">code_blocks</span>
+                  </span>
+                </header>
+                <div class="flex flex-col gap-gutter-sm">
+                  <h3 class="font-title text-title-lg text-on-surface">Arsitektur Kode</h3>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                    Tulis, telusuri bug, dan bangun logika aplikasi lebih cepat dengan pendampingan teknis yang jelas.
+                  </p>
+                </div>
+              </article>
+
+              <article class="cosmic-card reveal-item h-full flex flex-col justify-between gap-gutter-xl rounded-lg border cosmic-hairline bg-surface-container/55 backdrop-blur-md p-gutter-lg hover:border-primary hover:bg-surface-container-high/70">
+                <header class="flex items-center justify-between gap-gutter-md">
+                  <span class="font-mono text-label-sm text-primary tabular-nums">04</span>
+                  <span class="inline-flex h-10 w-10 items-center justify-center rounded-md border cosmic-hairline bg-surface-container-high/80 text-primary">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">palette</span>
+                  </span>
+                </header>
+                <div class="flex flex-col gap-gutter-sm">
+                  <h3 class="font-title text-title-lg text-on-surface">Kanvas Visual</h3>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                    Terjemahkan konsep abstrak menjadi arah visual dan aset kreatif yang mudah dieksplorasi.
+                  </p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 03 — INSPIRASI -->
+        <section id="inspirasi" class="border-t cosmic-hairline bg-surface/25 py-20 md:py-28">
+          <div class="max-w-[1200px] mx-auto px-gutter-lg">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-end mb-14 reveal-item">
+              <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+                <span class="inline-block font-mono text-label-sm uppercase text-primary">03 — INSPIRASI</span>
+                <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface text-balance">
+                  Ruang untuk memantik percikan berikutnya.
+                </h2>
+              </div>
+              <div class="lg:col-span-5">
+                <p class="font-body text-body-lg text-on-surface-variant text-pretty">
+                  Kumpulan topik dan studi kasus singkat untuk memulai eksplorasi di ruang kerja AI-GEN.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+              <a href="/login" class="starter-prompt-card cosmic-card reveal-item text-left group h-full flex flex-col justify-between gap-gutter-lg rounded-lg border cosmic-hairline bg-surface-container/55 backdrop-blur-md p-gutter-lg hover:border-primary hover:bg-surface-container-high/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <header class="w-full flex items-center justify-between gap-gutter-md">
+                  <span class="font-mono text-label-sm text-primary">STRATEGI PRODUK</span>
+                  <span class="material-symbols-outlined text-title-lg text-on-surface-variant transition-colors duration-state-change group-hover:text-primary" aria-hidden="true">arrow_outward</span>
+                </header>
+                <div class="flex flex-col gap-gutter-sm">
+                  <h3 class="font-title text-title-lg text-on-surface">Peta Peluncuran 30 Hari</h3>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                    Ubah ide fitur mentah menjadi urutan validasi, prioritas rilis, dan narasi komunikasi.
+                  </p>
+                </div>
+              </a>
+
+              <a href="/login" class="starter-prompt-card cosmic-card reveal-item text-left group h-full flex flex-col justify-between gap-gutter-lg rounded-lg border cosmic-hairline bg-surface-container/55 backdrop-blur-md p-gutter-lg hover:border-primary hover:bg-surface-container-high/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <header class="w-full flex items-center justify-between gap-gutter-md">
+                  <span class="font-mono text-label-sm text-primary">ARSITEKTUR KODE</span>
+                  <span class="material-symbols-outlined text-title-lg text-on-surface-variant transition-colors duration-state-change group-hover:text-primary" aria-hidden="true">arrow_outward</span>
+                </header>
+                <div class="flex flex-col gap-gutter-sm">
+                  <h3 class="font-title text-title-lg text-on-surface">Audit Ketahanan API</h3>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                    Telusuri bottleneck performa, rancang strategi retry, dan rapikan kontrak data layanan.
+                  </p>
+                </div>
+              </a>
+
+              <a href="/login" class="starter-prompt-card cosmic-card reveal-item text-left group h-full flex flex-col justify-between gap-gutter-lg rounded-lg border cosmic-hairline bg-surface-container/55 backdrop-blur-md p-gutter-lg hover:border-primary hover:bg-surface-container-high/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <header class="w-full flex items-center justify-between gap-gutter-md">
+                  <span class="font-mono text-label-sm text-primary">EKSPLORASI VISUAL</span>
+                  <span class="material-symbols-outlined text-title-lg text-on-surface-variant transition-colors duration-state-change group-hover:text-primary" aria-hidden="true">arrow_outward</span>
+                </header>
+                <div class="flex flex-col gap-gutter-sm">
+                  <h3 class="font-title text-title-lg text-on-surface">Arah Visual Editorial</h3>
+                  <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                    Susun palet warna, komposisi tipografi, dan moodboard konseptual dalam hitungan detik.
+                  </p>
+                </div>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 04 — KABAR / BERITA AI-GEN -->
+        <section id="berita" class="border-t cosmic-hairline bg-surface/20 py-16 md:py-24">
+          <div class="max-w-[1200px] mx-auto px-gutter-lg">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-10 reveal-item">
+              <div>
+                <span class="inline-block font-mono text-label-sm uppercase text-primary mb-2">04 — KABAR AI-GEN</span>
+                <h2 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Catatan &amp; pembaruan terbaru.</h2>
+              </div>
+              <p id="postsStatus" class="font-mono text-mono-sm text-on-surface-variant" role="status" hidden></p>
+            </div>
+            <div id="postGrid" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch"></div>
+          </div>
+        </section>
+
+        <!-- SECTION CTA PENUTUP -->
+        <section class="border-t cosmic-hairline bg-surface/25 py-24 md:py-32 relative overflow-hidden">
+          <div class="max-w-[1200px] mx-auto px-gutter-lg relative z-10 reveal-item">
+            <div class="rounded-xl border cosmic-hairline bg-surface-container/55 backdrop-blur-md p-gutter-lg md:p-16 text-center flex flex-col items-center gap-gutter-lg">
+              <span class="inline-block font-mono text-mono-sm md:text-label-sm uppercase text-primary whitespace-nowrap">LANGKAH BERIKUTNYA DIMULAI DI SINI</span>
+
+              <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface max-w-2xl text-balance">
+                Apa yang ingin kamu bangun hari ini?
+              </h2>
+
+              <p class="font-body text-body-lg text-on-surface-variant max-w-xl text-pretty">
+                Buka sesi baru dan lihat sejauh mana satu percakapan bisa membawamu.
+              </p>
+
+              <div class="flex flex-wrap items-center justify-center gap-gutter-md pt-2">
+                <a href="/login" class="inline-flex items-center justify-center gap-gutter-sm rounded-full bg-primary px-7 py-3.5 text-on-primary transition-all duration-state-change ease-state-change hover:bg-primary-glow hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-glow">
+                  <span class="font-label text-label-lg whitespace-nowrap">Mulai Percakapan</span>
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_outward</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- FOOTER -->
+      <footer class="border-t cosmic-hairline bg-surface/55 backdrop-blur-md py-12">
+        <div class="max-w-[1200px] mx-auto px-gutter-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-xl">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex h-7 w-7 items-center justify-center rounded-sm border cosmic-hairline bg-surface-container text-primary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2.5L20.2 7.25V16.75L12 21.5L3.8 16.75V7.25L12 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                  <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6" />
+                </svg>
+              </span>
+              <span class="font-headline text-title-lg text-on-surface">AI-GEN</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface-variant">
+              Ruang eksplorasi ide &amp; kecerdasan buatan.
+            </p>
+          </div>
+
+          <nav aria-label="Navigasi footer" class="flex flex-wrap items-center gap-gutter-lg">
+            <a href="#tentang" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Tentang</a>
+            <a href="#kemampuan" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Kemampuan</a>
+            <a href="#inspirasi" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">Inspirasi</a>
+            <a href="/login" class="font-label text-label-lg text-primary hover:text-primary-glow transition-colors duration-state-change">Mulai Sesi</a>
+          </nav>
+
+          <div class="flex flex-col md:items-end gap-1">
+            <span class="font-mono text-mono-sm text-on-surface-variant">© <span id="currentYear">2026</span> AI-GEN. Seluruh hak cipta dilindungi.</span>
+            <a href="mailto:halo@ai-gen.id" class="font-mono text-mono-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change">halo@ai-gen.id</a>
           </div>
         </div>
-        <div class="about-bottom"><span>BERPIKIR BERSAMA</span><span>MENJELAJAHI KEMUNGKINAN</span><span>MEMULAI SESUATU</span></div>
-      </section>
+      </footer>
 
-      <section id="fitur" class="features-section" aria-labelledby="featuresTitle">
-        <div class="section-wrap">
-          <div class="section-kicker"><span>02</span><span class="kicker-rule"></span><span data-copy="featureLabel">JELAJAHI AI-GEN</span></div>
-          <div class="section-heading">
-            <h2 id="featuresTitle"><span data-copy="featureTitleLead">Percakapan yang</span><br /><span class="text-accent" data-copy="featureTitleAccent">membawamu ke mana saja.</span></h2>
-            <p data-copy="featureDescription">Dari pikiran pertama sampai karya yang bisa dibagikan, mulailah dari apa pun yang sedang Anda pikirkan.</p>
-          </div>
-          <div id="featureGrid" class="feature-grid"></div>
-        </div>
-      </section>
+    </div>
+  </div>
 
-      <section id="inspirasi" class="journal-section section-wrap" aria-labelledby="journalTitle">
-        <div class="section-kicker"><span>03</span><span class="kicker-rule"></span><span data-copy="journalLabel">CATATAN KECIL</span></div>
-        <div class="journal-heading">
-          <div>
-            <p class="eyebrow" data-copy="journalEyebrow">MULAI DARI RASA INGIN TAHU</p>
-            <h2 id="journalTitle"><span data-copy="journalTitleLead">Ruang untuk</span> <span class="text-accent" data-copy="journalTitleAccent">inspirasi.</span></h2>
-          </div>
-          <p data-copy="journalDescription">Beberapa cara sederhana untuk membawa sebuah ide ke percakapan.</p>
-        </div>
-        <div id="postGrid" class="post-grid"></div>
-        <p id="postsStatus" class="posts-status" role="status" hidden></p>
-      </section>
-
-      <section class="closing-section" aria-labelledby="closingTitle">
-        <div class="closing-inner section-wrap">
-          <p class="eyebrow" data-copy="closingEyebrow">LANGKAH BERIKUTNYA DIMULAI DI SINI</p>
-          <h2 id="closingTitle"><span data-copy="closingTitleLead">Apa yang ingin Anda</span><br /><span class="text-accent" data-copy="closingTitleAccent">mulai hari ini?</span></h2>
-          <p data-copy="closingDescription">Buka percakapan baru dan lihat ke mana ide Anda membawa.</p>
-          <a class="button button-light" href="/login"><span data-copy="startAction">Mulai percakapan</span> <span aria-hidden="true">↗</span></a>
-          <div class="closing-stamp" aria-hidden="true">AI<br />GEN</div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="footer-inner section-wrap">
-        <a class="brand footer-brand" href="/" aria-label="AI-GEN, kembali ke beranda">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <path d="M16 3 4 9.5v13L16 29l12-6.5v-13L16 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-              <path d="M16 29V16M4 9.5 16 16l12-6.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-              <circle cx="16" cy="16" r="2" fill="currentColor" />
-            </svg>
-          </span>
-          <span data-copy="brandName">AI-GEN</span>
-        </a>
-        <p data-copy="footerTagline">Ruang untuk kemungkinan.</p>
-        <a class="footer-link" href="/login"><span data-copy="startAction">Mulai percakapan</span> <span aria-hidden="true">↗</span></a>
-        <small>© <span id="currentYear"></span> AI-GEN</small>
-      </div>
-    </footer>
-  </body>
+  <script src="/site-config.js" defer></script>
+  <script src="/landing.js" defer></script>
+</body>
 </html>

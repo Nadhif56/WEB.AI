@@ -37,6 +37,8 @@ const state = {
   apiKey: '',
   apiUrl: '',
   model: '',
+  aiLevel: 'medium',
+  hasWorkPlan: false,
   codingMode: false,
   imageMode: false,
   imageStyle: '',
@@ -46,6 +48,8 @@ const state = {
   attachmentReady: Promise.resolve(),
   replyInProgress: false
 };
+const aiLevelBadge = document.getElementById('aiLevelBadge');
+const aiLevelButtons = document.querySelectorAll('.ai-level-btn');
 
 let conversations = [];
 let activeConversationId = '';
@@ -582,10 +586,14 @@ function startWorkPanel(panel, statusText) {
   }
 }
 
-function renderAssistantReply(message, bubble, answer, workPanel) {
+function renderAssistantReply(message, bubble, answer, workPanel = null) {
   const reply = typeof answer === 'string' ? { text: answer } : answer;
-  completeWorkPanel(workPanel);
-  bubble.replaceChildren(workPanel);
+  if (workPanel) {
+    completeWorkPanel(workPanel);
+    bubble.replaceChildren(workPanel);
+  } else {
+    bubble.replaceChildren();
+  }
   const answerContent = document.createElement('div');
   answerContent.className = 'assistant-answer';
   if (reply.text) {
@@ -609,10 +617,22 @@ function renderAssistantReply(message, bubble, answer, workPanel) {
   scrollToBottom();
 }
 
+function createTypingIndicator() {
+  const indicator = document.createElement('div');
+  indicator.className = 'typing-indicator';
+  indicator.setAttribute('aria-label', 'AI sedang mengetik');
+  indicator.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+  return indicator;
+}
+
 function showRetryMessage(message, bubble, error, history, workPanel, taskPlan, retryRequest = null) {
-  stopWorkTimer(workPanel);
-  workPanel.querySelector('.work-status').textContent = 'Perlu dicoba lagi';
-  bubble.replaceChildren(workPanel);
+  if (workPanel) {
+    stopWorkTimer(workPanel);
+    workPanel.querySelector('.work-status').textContent = 'Perlu dicoba lagi';
+    bubble.replaceChildren(workPanel);
+  } else {
+    bubble.replaceChildren();
+  }
   const errorText = document.createElement('div');
   errorText.className = 'retry-feedback';
   errorText.textContent = `Maaf, ${error.message}`;
@@ -624,19 +644,27 @@ function showRetryMessage(message, bubble, error, history, workPanel, taskPlan, 
   retryButton.addEventListener('click', async () => {
     retryButton.disabled = true;
     setReplyInProgress(true);
-    bubble.replaceChildren(workPanel);
+    if (workPanel) {
+      bubble.replaceChildren(workPanel);
+    } else {
+      bubble.replaceChildren(createTypingIndicator());
+    }
     try {
       let answer;
       if (retryRequest) {
-        startWorkPanel(workPanel, 'Membuat gambar');
-        updateWorkPanel(workPanel, 'Membuat gambar', 'AI sedang menggambar sesuai deskripsi dan rasio yang dipilih.');
+        if (workPanel) {
+          startWorkPanel(workPanel, 'Membuat gambar');
+          updateWorkPanel(workPanel, 'Membuat gambar', 'AI sedang menggambar sesuai deskripsi dan rasio yang dipilih.');
+        }
         answer = await retryRequest();
-      } else {
+      } else if (workPanel) {
         startWorkPanel(workPanel, taskPlan ? 'Menyiapkan jawaban' : 'Menyusun rencana');
         const planResult = taskPlan || await fetchAIReply(history, { planOnly: true });
         const plan = typeof planResult === 'string' ? planResult : planResult?.text || '';
         updateWorkPanel(workPanel, 'Mengerjakan sesuai rencana', plan);
         answer = await fetchAIReply(history, { taskPlan: plan });
+      } else {
+        answer = await fetchAIReply(history);
       }
       renderAssistantReply(message, bubble, answer, workPanel);
     } catch (retryError) {
@@ -696,6 +724,7 @@ async function fetchAIReply(history, { planOnly = false, taskPlan = '' } = {}) {
   const payload = {
     provider: state.provider,
     model: state.model,
+    aiLevel: state.aiLevel,
     codingMode: state.codingMode,
     planOnly,
     taskPlan,
@@ -849,10 +878,11 @@ async function handleSubmit(event) {
   avatar.innerHTML = ASSISTANT_ICON;
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
-  const workPanel = createWorkPanel();
+  const useWorkPanel = state.hasWorkPlan;
+  const workPanel = useWorkPanel ? createWorkPanel() : null;
   replyPlaceholder.appendChild(avatar);
   replyPlaceholder.appendChild(bubble);
-  bubble.appendChild(workPanel);
+  bubble.appendChild(workPanel || createTypingIndicator());
   chatMessages.appendChild(replyPlaceholder);
   scrollToBottom();
   setReplyInProgress(true);
@@ -862,8 +892,10 @@ async function handleSubmit(event) {
     const imageAspectRatio = aspectRatioSelect.value;
     const imageStyle = state.imageStyle;
     const referenceImage = history[history.length - 1]?.image;
-    startWorkPanel(workPanel, 'Membuat gambar');
-    updateWorkPanel(workPanel, 'Membuat gambar', 'AI sedang menggambar sesuai deskripsi dan rasio yang dipilih.');
+    if (workPanel) {
+      startWorkPanel(workPanel, 'Membuat gambar');
+      updateWorkPanel(workPanel, 'Membuat gambar', 'AI sedang menggambar sesuai deskripsi dan rasio yang dipilih.');
+    }
     const imageRequest = () => fetchAIImage(imagePrompt, imageAspectRatio, referenceImage, imageStyle);
     try {
       const answer = await imageRequest();
@@ -876,11 +908,16 @@ async function handleSubmit(event) {
   }
 
   try {
-    const plan = await fetchAIReply(history, { planOnly: true });
-    const planText = typeof plan === 'string' ? plan : plan?.text || '';
-    updateWorkPanel(workPanel, 'Mengerjakan sesuai rencana', planText);
-    const answer = await fetchAIReply(history, { taskPlan: planText });
-    renderAssistantReply(replyPlaceholder, bubble, answer, workPanel);
+    if (workPanel) {
+      const plan = await fetchAIReply(history, { planOnly: true });
+      const planText = typeof plan === 'string' ? plan : plan?.text || '';
+      updateWorkPanel(workPanel, 'Mengerjakan sesuai rencana', planText);
+      const answer = await fetchAIReply(history, { taskPlan: planText });
+      renderAssistantReply(replyPlaceholder, bubble, answer, workPanel);
+    } else {
+      const answer = await fetchAIReply(history);
+      renderAssistantReply(replyPlaceholder, bubble, answer, null);
+    }
   } catch (error) {
     showRetryMessage(replyPlaceholder, bubble, error, history, workPanel, '');
   } finally {
@@ -1010,6 +1047,25 @@ userInput.addEventListener('keydown', (event) => {
     chatForm.requestSubmit();
   }
 });
+function setAiLevel(level) {
+  const normalized = ['low', 'medium', 'high', 'ultra'].includes(level) ? level : 'medium';
+  state.aiLevel = normalized;
+  aiLevelButtons.forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.aiLevel === normalized));
+  });
+  if (aiLevelBadge) {
+    const labels = { low: 'Low', medium: 'Medium', high: 'High', ultra: 'Ultra' };
+    const span = aiLevelBadge.querySelector('span:last-child');
+    if (span) span.textContent = `Level: ${labels[normalized]}`;
+    aiLevelBadge.dataset.level = normalized;
+  }
+}
+
+aiLevelButtons.forEach((btn) => {
+  btn.addEventListener('click', () => setAiLevel(btn.dataset.aiLevel));
+});
+setAiLevel('medium');
+
 document.getElementById('codingModeToggle').addEventListener('click', (event) => {
   state.codingMode = !state.codingMode;
   event.currentTarget.setAttribute('aria-pressed', String(state.codingMode));
@@ -1049,6 +1105,7 @@ autoResizeTextarea();
 
 window.addEventListener('ai-gen-user-ready', (event) => {
   const userId = event.detail?.user?.id;
+  state.hasWorkPlan = Boolean(event.detail?.subscription?.workPlan);
   if (typeof userId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
     setStorageStatus('Identitas akun tidak valid; percakapan tidak dimuat.', true);
     return;
@@ -1060,7 +1117,10 @@ window.addEventListener('ai-gen-user-ready', (event) => {
   chatForm.querySelector('button[type="submit"]').disabled = false;
 }, { once: true });
 
-window.addEventListener('ai-gen-subscription-updated', () => {
+window.addEventListener('ai-gen-subscription-updated', (event) => {
+  if (event.detail && typeof event.detail.workPlan === 'boolean') {
+    state.hasWorkPlan = event.detail.workPlan;
+  }
   loadAvailableModels(state.provider || 'gemini');
 });
 

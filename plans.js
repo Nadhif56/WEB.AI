@@ -1,8 +1,8 @@
 const PLAN_DETAILS = {
-  free: { label: 'Gratis', imageGeneration: false, codingMode: false },
-  basic: { label: 'Basic', imageGeneration: false, codingMode: false },
-  pro: { label: 'Pro', imageGeneration: true, codingMode: true },
-  ultra: { label: 'Ultra', imageGeneration: true, codingMode: true }
+  free: { label: 'Gratis', imageGeneration: false, codingMode: false, workPlan: false },
+  basic: { label: 'Basic', imageGeneration: false, codingMode: false, workPlan: true },
+  pro: { label: 'Pro', imageGeneration: true, codingMode: true, workPlan: true },
+  ultra: { label: 'Ultra', imageGeneration: true, codingMode: true, workPlan: true }
 };
 
 function normalizePlan(plan) {
@@ -41,7 +41,8 @@ function publicSubscription(record, { permanent = false } = {}) {
     daysRemaining,
     permanentAccess: permanent,
     imageGeneration: PLAN_DETAILS[plan].imageGeneration,
-    codingMode: PLAN_DETAILS[plan].codingMode
+    codingMode: PLAN_DETAILS[plan].codingMode,
+    workPlan: PLAN_DETAILS[plan].workPlan
   };
 }
 

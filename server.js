@@ -244,9 +244,34 @@ function readRequestBody(req) {
   });
 }
 
-function makeGeminiRequest(messages, model = GEMINI_MODEL) {
+const AI_LEVEL_CONFIG = {
+  low: {
+    temperature: 0.4,
+    instruction: 'Level AI: Low (Cepat & Ringkas). Jawab langsung ke inti permasalahan secara singkat, padat, dan jelas tanpa bertele-tele.'
+  },
+  medium: {
+    temperature: 0.7,
+    instruction: 'Level AI: Medium (Seimbang). Berikan jawaban yang terstruktur, jelas, dan cukup detail sesuai kebutuhan pengguna.'
+  },
+  high: {
+    temperature: 0.75,
+    instruction: 'Level AI: High (Mendalam). Berikan analisis mendalam, pertimbangkan berbagai sudut pandang, serta sertakan langkah atau contoh konkret yang lengkap.'
+  },
+  ultra: {
+    temperature: 0.85,
+    instruction: 'Level AI: Ultra (Maksimal & Komprehensif). Berikan penalaran paling mendalam, arsitektur menyeluruh, penanganan edge-case, dan solusi tingkat lanjut yang tuntas.'
+  }
+};
+
+function normalizeAiLevel(level) {
+  const key = String(level || '').toLowerCase();
+  return Object.prototype.hasOwnProperty.call(AI_LEVEL_CONFIG, key) ? key : 'medium';
+}
+
+function makeGeminiRequest(messages, model = GEMINI_MODEL, aiLevel = 'medium') {
   if (!GEMINI_API_KEY) return Promise.reject(new Error('GEMINI_API_KEY belum diatur di environment.'));
 
+  const levelConfig = AI_LEVEL_CONFIG[normalizeAiLevel(aiLevel)];
   const systemInstruction = messages
     .filter((message) => message.role === 'system')
     .map((message) => String(message.content || ''))
@@ -280,7 +305,7 @@ function makeGeminiRequest(messages, model = GEMINI_MODEL) {
       systemInstruction: { parts: systemInstruction ? [{ text: systemInstruction }] : [] },
       contents,
       generationConfig: {
-        temperature: 0.7,
+        temperature: levelConfig.temperature,
         maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS
       }
     }
@@ -510,16 +535,20 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 403, { error: 'Fitur gambar tersedia mulai paket Pro.', code: 'plan_feature_forbidden' });
         return;
       }
-      const codingInstructions = body.planOnly
+      const aiLevel = normalizeAiLevel(body.aiLevel);
+      const levelInstruction = `\n\n${AI_LEVEL_CONFIG[aiLevel].instruction}`;
+      const allowWorkPlan = hasFeature(plan, 'workPlan');
+      const isPlanOnly = allowWorkPlan && Boolean(body.planOnly);
+      const codingInstructions = isPlanOnly
         ? '\n\nBuat rencana singkat untuk memenuhi permintaan terbaru pengguna. Tulis 3 sampai 5 langkah konkret dalam bahasa pengguna, satu langkah per baris. Jangan mulai mengerjakan atau menulis hasil akhirnya.'
         : (body.codingMode
         ? '\n\nMode mitra coding aktif: bantu merancang, menulis, memperbaiki, dan menjelaskan kode. Berikan solusi lengkap yang bisa dipakai, sebutkan nama/path berkas bila relevan, hindari placeholder atau elipsis yang menggantikan bagian kode, dan jelaskan cara menjalankan atau menguji. Jika jawaban memang terlalu panjang untuk satu respons, bagi menjadi bagian berurutan dan tandai dengan jelas bagian yang perlu dilanjutkan.'
         : '');
-      const taskPlan = !body.planOnly && typeof body.taskPlan === 'string' && body.taskPlan.trim()
+      const taskPlan = allowWorkPlan && !isPlanOnly && typeof body.taskPlan === 'string' && body.taskPlan.trim()
         ? `\n\nRencana kerja yang sudah ditampilkan kepada pengguna:\n${body.taskPlan.trim()}\nGunakan rencana ini sebagai panduan, tetapi sesuaikan jika perlu agar jawaban akhir benar dan lengkap.`
         : '';
       const messages = [
-        { role: 'system', content: `Kamu adalah AI-GEN, asisten yang membantu dalam bahasa pengguna. Jawab dengan jelas, rapi, dan sesuai konteks. Saat menulis kode, gunakan blok kode Markdown dengan label bahasa, pertahankan isi kode secara utuh, dan jangan memotong atau mengganti bagian kode dengan elipsis.${codingInstructions}${taskPlan}` },
+        { role: 'system', content: `Kamu adalah AI-GEN, asisten yang membantu dalam bahasa pengguna. Jawab dengan jelas, rapi, dan sesuai konteks. Saat menulis kode, gunakan blok kode Markdown dengan label bahasa, pertahankan isi kode secara utuh, dan jangan memotong atau mengganti bagian kode dengan elipsis.${levelInstruction}${codingInstructions}${taskPlan}` },
         ...(Array.isArray(body.messages) ? body.messages : [{ role: 'user', content: body.message || '' }])
           .filter((message) => message && message.role !== 'system')
       ];
@@ -534,7 +563,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      const reply = await retryTransientRequest(() => makeGeminiRequest(messages, chosenModel), 2);
+      const reply = await retryTransientRequest(() => makeGeminiRequest(messages, chosenModel, aiLevel), 2);
 
       sendJson(res, 200, { reply });
     } catch (error) {
