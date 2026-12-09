@@ -385,7 +385,7 @@ async function handleGoogleCallback(req, res, url) {
     });
     const user = mapUser(record);
     const sessionToken = await createSession(user.id);
-    redirect(res, user.forcePasswordChange ? '/change-password' : (user.role === 'admin' ? '/admin' : '/dashboard'), [
+    redirect(res, user.forcePasswordChange ? '/change-password' : (user.role === 'admin' ? '/admin' : '/chat'), [
       clearState,
       makeCookie(SESSION_COOKIE, sessionToken, SESSION_MAX_AGE_SECONDS)
     ]);
@@ -465,12 +465,12 @@ async function handleAuthRequest(req, res, url) {
       const body = await readJsonBody(req);
       if (url.pathname === '/api/auth/login') {
         const user = await authenticatePassword(body);
-        await issueLoginResponse(res, user, user.role === 'admin' ? '/admin' : '/dashboard');
+        await issueLoginResponse(res, user, user.role === 'admin' ? '/admin' : '/chat');
         return true;
       }
       if (url.pathname === '/api/auth/register') {
         const user = await registerAccount(body);
-        await issueLoginResponse(res, user, '/dashboard');
+        await issueLoginResponse(res, user, '/chat');
         return true;
       }
       if (url.pathname === '/api/auth/change-password') {
@@ -480,7 +480,7 @@ async function handleAuthRequest(req, res, url) {
           return true;
         }
         const updatedUser = await updatePassword(user.id, body);
-        sendJson(res, 200, { user: updatedUser, redirect: updatedUser.role === 'admin' ? '/admin' : '/dashboard' });
+        sendJson(res, 200, { user: updatedUser, redirect: updatedUser.role === 'admin' ? '/admin' : '/chat' });
         return true;
       }
       if (url.pathname === '/api/auth/logout') {

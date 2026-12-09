@@ -51,7 +51,19 @@ function createCell(label, value) {
   return cell;
 }
 
+function updateStats() {
+  const statUsers = document.getElementById('statUsers');
+  const statRoles = document.getElementById('statRoles');
+  const statNews = document.getElementById('statNews');
+  const statRedeems = document.getElementById('statRedeems');
+  if (statUsers) statUsers.textContent = String(users.length);
+  if (statRoles) statRoles.textContent = String(roles.length);
+  if (statNews) statNews.textContent = String(newsItems.filter((n) => n.status === 'published').length);
+  if (statRedeems) statRedeems.textContent = String(redeemItems.filter((r) => !r.used_by && !r.redeemed_by && r.status !== 'used').length);
+}
+
 function renderUsers() {
+  updateStats();
   usersBody.replaceChildren();
   const query = userSearch.value.trim().toLowerCase();
   const visibleUsers = users.filter((user) =>
@@ -157,6 +169,7 @@ function parsePermissions(role) {
 }
 
 function renderRoles() {
+  updateStats();
   rolesList.replaceChildren();
   if (!roles.length) {
     rolesList.textContent = 'Belum ada role.';
@@ -280,6 +293,7 @@ async function loadRoles() {
 }
 
 function renderNews() {
+  updateStats();
   newsList.replaceChildren();
   if (!newsItems.length) {
     newsList.textContent = 'Belum ada berita. Buat berita pertama melalui formulir.';
@@ -326,6 +340,7 @@ async function loadNews() {
 }
 
 function renderRedeems() {
+  updateStats();
   redeemsBody.replaceChildren();
   if (!redeemItems.length) {
     const row = document.createElement('tr');
@@ -532,10 +547,27 @@ document.getElementById('logoutButton').addEventListener('click', async () => {
   }
 });
 
+function finishAdminSessionLoading() {
+  document.body.classList.remove('is-checking-session');
+  const overlay = document.getElementById('adminSessionOverlay');
+  if (overlay) {
+    overlay.classList.add('is-hidden');
+    window.setTimeout(() => overlay.remove(), 260);
+  }
+}
+
 api('/api/auth/me')
   .then(({ user }) => {
+    if (!user || user.role !== 'admin') {
+      window.location.replace('/chat');
+      return null;
+    }
     document.getElementById('adminIdentity').textContent = `${user.name} · ${user.email}`;
+    finishAdminSessionLoading();
+    return Promise.allSettled([loadUsers(), loadRoles(), loadNews(), loadRedeems()]);
   })
-  .then(loadUsers)
-  .catch((error) => showNotice(error.message, true));
+  .catch((error) => {
+    finishAdminSessionLoading();
+    showNotice(error.message, true);
+  });
 

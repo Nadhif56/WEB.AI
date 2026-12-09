@@ -22,7 +22,7 @@ passwordForm.addEventListener('submit', async (event) => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Kata sandi belum dapat diperbarui.');
-    window.location.replace(data.redirect || '/dashboard');
+    window.location.replace(data.redirect || '/chat');
   } catch (error) {
     passwordError.textContent = error.message || 'Kata sandi belum dapat diperbarui.';
     passwordError.hidden = false;

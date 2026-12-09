@@ -9,7 +9,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body class="is-checking-session">
+    <div id="sessionLoadingOverlay" class="session-loading-overlay" role="status" aria-live="polite">
+      <div class="session-loading-card">
+        <span class="session-spinner" aria-hidden="true"></span>
+        <span>Memeriksa sesi login…</span>
+      </div>
+    </div>
     <div class="app-shell">
       <aside class="sidebar">
         <div class="sidebar-header">

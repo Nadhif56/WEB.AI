@@ -94,6 +94,15 @@ function showProfileFeedback(message, isError = false) {
   profileFeedback.setAttribute('role', isError ? 'alert' : 'status');
 }
 
+function finishSessionLoading() {
+  document.body.classList.remove('is-checking-session');
+  const overlay = document.getElementById('sessionLoadingOverlay');
+  if (overlay) {
+    overlay.classList.add('is-hidden');
+    window.setTimeout(() => overlay.remove(), 260);
+  }
+}
+
 function applyAccount(data) {
   const user = data.user;
   const subscription = data.subscription;
@@ -104,6 +113,7 @@ function applyAccount(data) {
   document.getElementById('adminDashboardLink').hidden = user.role !== 'admin';
   renderSubscription(subscription);
   updateOrderLinks(user);
+  finishSessionLoading();
   window.dispatchEvent(new CustomEvent('ai-gen-user-ready', { detail: { user, subscription } }));
 }
 
@@ -121,6 +131,7 @@ async function loadCurrentUser() {
     if (!response.ok) throw new Error(data.error || 'Profil tidak dapat dimuat.');
     applyAccount(data);
   } catch (error) {
+    finishSessionLoading();
     accountStatus.textContent = error.message || 'Profil tidak dapat dimuat. Muat ulang halaman untuk mencoba kembali.';
     accountStatus.hidden = false;
     accountStatus.setAttribute('role', 'alert');

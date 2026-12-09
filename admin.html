@@ -3,25 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f4ef" />
+    <meta name="theme-color" content="#04070e" />
     <title>Admin AI-GEN</title>
     <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/admin.css" />
     <script src="/admin.js" defer></script>
   </head>
-  <body>
+  <body class="is-checking-session">
+    <div class="admin-bg" aria-hidden="true">
+      <div class="bg-orb bg-orb-1"></div>
+      <div class="bg-orb bg-orb-2"></div>
+      <div class="bg-orb bg-orb-3"></div>
+    </div>
+
+    <div id="adminSessionOverlay" class="session-loading-overlay" role="status" aria-live="polite">
+      <div class="session-loading-card">
+        <span class="session-spinner" aria-hidden="true"></span>
+        <span>Memverifikasi akses admin…</span>
+      </div>
+    </div>
+
     <a class="skip-link" href="#adminMain">Lewati ke konten admin</a>
     <header class="admin-header">
-      <a class="admin-brand" href="/" aria-label="AI-GEN, buka landing page">
+      <a class="admin-brand" href="/chat" aria-label="AI-GEN, buka ruang chat">
         <span class="brand-mark" aria-hidden="true">A</span>
         <span>AI-GEN <small>ADMIN</small></span>
       </a>
       <div class="admin-user">
         <span id="adminIdentity">Memuat akun...</span>
-        <a href="/dashboard">Buka chat</a>
+        <a href="/chat">Buka chat</a>
         <a href="/change-password">Ganti kata sandi</a>
         <button id="logoutButton" type="button">Keluar</button>
       </div>
@@ -45,8 +58,28 @@
             <p class="eyebrow">RUANG KERJA AI-GEN</p>
             <h1>Dashboard admin</h1>
           </div>
-          <span class="admin-date">PENGELOLAAN KONTEN & AKUN</span>
+          <span class="admin-date">PENGELOLAAN KONTEN &amp; AKUN</span>
         </div>
+
+        <section class="stats-grid" aria-label="Ringkasan statistik">
+          <article class="stat-card">
+            <span class="stat-label">TOTAL PENGGUNA</span>
+            <strong id="statUsers" class="stat-value">—</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">ROLE TERDAFTAR</span>
+            <strong id="statRoles" class="stat-value">—</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">BERITA TERBIT</span>
+            <strong id="statNews" class="stat-value">—</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">REDEEM TERSEDIA</span>
+            <strong id="statRedeems" class="stat-value">—</strong>
+          </article>
+        </section>
+
         <div id="adminNotice" class="notice" role="status" hidden></div>
 
         <section id="usersPanel" class="admin-panel is-active" aria-labelledby="usersTitle">

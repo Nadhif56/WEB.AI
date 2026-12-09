@@ -378,6 +378,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && url.pathname === '/') {
+    try {
+      const user = await auth.getUserForRequest(req);
+      if (user) {
+        const target = user.forcePasswordChange ? '/change-password' : '/chat';
+        res.writeHead(302, { Location: target, 'Cache-Control': 'no-store' });
+        res.end();
+        return;
+      }
+    } catch (error) {
+      console.error('Root session check failed:', error?.name || 'Error');
+    }
     serveStaticFile(res, 'home.html');
     return;
   }
@@ -423,7 +434,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === 'GET' && (url.pathname === '/dashboard' || url.pathname === '/index.html')) {
+  if (req.method === 'GET' && (url.pathname === '/chat' || url.pathname === '/dashboard' || url.pathname === '/index.html')) {
     try {
       const user = await auth.getUserForRequest(req);
       if (!user) {

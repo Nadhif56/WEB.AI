@@ -54,7 +54,7 @@ async function submitAuthForm(form, endpoint, payload) {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Permintaan belum dapat diproses.');
-    window.location.replace(data.redirect || '/dashboard');
+    window.location.replace(data.redirect || '/chat');
   } catch (error) {
     errorBox.textContent = error.message || 'Tidak dapat menghubungi server.';
     errorBox.hidden = false;
