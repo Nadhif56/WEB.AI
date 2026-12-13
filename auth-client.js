@@ -60,10 +60,10 @@ function updateEntitlements(subscription) {
   imageButton.setAttribute('aria-description', subscription.imageGeneration ? '' : 'Perlu paket Pro atau Ultra.');
   codingButton.setAttribute('aria-description', subscription.codingMode ? '' : 'Perlu paket Pro atau Ultra.');
   const attachButton = document.getElementById('attachButton');
-  attachButton.disabled = !subscription.imageGeneration;
+  attachButton.disabled = false;
   attachButton.title = subscription.imageGeneration
-    ? 'Tambahkan gambar referensi'
-    : 'Analisis gambar tersedia mulai paket Pro';
+    ? 'Tambahkan gambar atau file (atau tempel Ctrl+V)'
+    : 'Tambahkan file teks/kode/PDF (gambar mulai paket Pro)';
   const workPlanButton = document.getElementById('workPlanToggle');
   if (workPlanButton) {
     workPlanButton.hidden = !subscription.workPlan;

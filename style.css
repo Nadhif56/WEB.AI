@@ -1881,6 +1881,48 @@ body.is-checking-session .app-shell {
   gap: 8px;
 }
 
+.attachment-file-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-2);
+  font-family: 'Red Hat Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.message-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(4, 7, 14, 0.28);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.message-file-chip span {
+  font-family: 'Red Hat Mono', monospace;
+  font-size: 0.68rem;
+  opacity: 0.85;
+}
+
+.composer.is-dragover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(46, 204, 143, 0.25);
+}
+
 @media (max-width: 640px) {
   .level-badge {
     display: none;

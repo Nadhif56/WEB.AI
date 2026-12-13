@@ -16,7 +16,9 @@ const attachButton = document.getElementById('attachButton');
 const imageInput = document.getElementById('imageInput');
 const attachmentPreview = document.getElementById('attachmentPreview');
 const attachmentImage = document.getElementById('attachmentImage');
+const attachmentFileBadge = document.getElementById('attachmentFileBadge');
 const attachmentName = document.getElementById('attachmentName');
+const attachmentHint = document.getElementById('attachmentHint');
 const removeAttachment = document.getElementById('removeAttachment');
 const imageModeToggle = document.getElementById('imageModeToggle');
 const imageControls = document.getElementById('imageControls');
@@ -73,7 +75,7 @@ function updateConnectionStatus(text, statusClass) {
   if (label) label.textContent = text;
 }
 
-function addMessage(role, text, image = null, shouldPersist = true) {
+function addMessage(role, text, attachment = null, shouldPersist = true) {
   const wrap = document.createElement('div');
   wrap.className = `message ${role}`;
 
@@ -93,19 +95,31 @@ function addMessage(role, text, image = null, shouldPersist = true) {
     }
     bubble.appendChild(textNode);
   }
-  if (image?.data) {
+  const isFileAttachment = attachment && (attachment.kind === 'file' || attachment.textContent !== undefined || (attachment.mimeType && !attachment.mimeType.startsWith('image/')));
+  const imagePayload = !isFileAttachment ? attachment : null;
+  const filePayload = isFileAttachment ? attachment : null;
+
+  if (imagePayload?.data) {
     const imageNode = document.createElement('img');
     imageNode.className = 'message-image';
-    imageNode.src = image.data;
+    imageNode.src = imagePayload.data;
     imageNode.alt = 'Gambar dalam pesan';
     bubble.appendChild(imageNode);
-  } else if (image) {
+  } else if (filePayload) {
+    const chip = document.createElement('div');
+    chip.className = 'message-file-chip';
+    const ext = (filePayload.name || '').split('.').pop()?.toUpperCase() || 'FILE';
+    const badge = document.createElement('span');
+    badge.textContent = ext.slice(0, 6);
+    chip.append(badge, document.createTextNode(filePayload.name || 'Dokumen'));
+    bubble.appendChild(chip);
+  } else if (attachment) {
     const imageNote = document.createElement('div');
     imageNote.className = 'message-image-note';
-    imageNote.textContent = `Gambar${image.name ? `: ${image.name}` : ''} tidak tersimpan di browser.`;
+    imageNote.textContent = `Lampiran${attachment.name ? `: ${attachment.name}` : ''} tidak tersimpan di browser.`;
     bubble.appendChild(imageNote);
   }
-  wrap.dataset.message = JSON.stringify({ role, content: text || '', image });
+  wrap.dataset.message = JSON.stringify({ role, content: text || '', image: imagePayload, file: filePayload });
 
   wrap.appendChild(avatar);
   wrap.appendChild(bubble);
@@ -489,29 +503,86 @@ function clearAttachment() {
   state.attachmentReady = Promise.resolve();
   imageInput.value = '';
   attachmentPreview.hidden = true;
+  attachmentImage.hidden = false;
   attachmentImage.removeAttribute('src');
+  if (attachmentFileBadge) attachmentFileBadge.hidden = true;
   attachmentName.textContent = '';
 }
 
+const TEXT_FILE_EXTENSIONS = new Set([
+  'txt', 'md', 'csv', 'json', 'js', 'ts', 'jsx', 'tsx', 'mjs', 'cjs',
+  'html', 'htm', 'css', 'scss', 'py', 'java', 'c', 'cpp', 'h', 'hpp',
+  'go', 'rs', 'php', 'rb', 'sql', 'xml', 'yaml', 'yml', 'log', 'ini', 'toml', 'sh', 'bat', 'ps1'
+]);
+
+function isTextLikeFile(file) {
+  if (!file) return false;
+  if (file.type && (file.type.startsWith('text/') || /json|xml|javascript|typescript|csv|sql/i.test(file.type))) {
+    return true;
+  }
+  const ext = (file.name || '').split('.').pop()?.toLowerCase() || '';
+  return TEXT_FILE_EXTENSIONS.has(ext);
+}
+
 function setAttachment(file) {
-  if (!file || !file.type.startsWith('image/')) return;
+  if (!file) return;
   if (file.size > 8 * 1024 * 1024) {
-    addMessage('assistant', 'Ukuran gambar maksimal 8 MB.');
+    addMessage('assistant', 'Ukuran lampiran maksimal 8 MB.');
+    return;
+  }
+
+  const fileName = file.name || (file.type.startsWith('image/') ? 'gambar-tempel.png' : 'dokumen.txt');
+  const isImage = file.type.startsWith('image/');
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(fileName);
+  const isText = isTextLikeFile(file);
+
+  if (!isImage && !isPdf && !isText) {
+    addMessage('assistant', 'Format file belum didukung. Gunakan gambar, PDF, atau file teks/kode (.txt, .md, .csv, .json, .js, .py, .html, dll).');
     return;
   }
 
   const reader = new FileReader();
   state.attachmentReady = new Promise((resolve) => {
     reader.onload = () => {
-    state.attachment = { data: reader.result, mimeType: file.type, name: file.name };
-    attachmentImage.src = reader.result;
-    attachmentName.textContent = file.name;
-    attachmentPreview.hidden = false;
+      if (isImage) {
+        state.attachment = { kind: 'image', data: reader.result, mimeType: file.type, name: fileName };
+        attachmentImage.src = reader.result;
+        attachmentImage.hidden = false;
+        if (attachmentFileBadge) attachmentFileBadge.hidden = true;
+        if (attachmentHint) attachmentHint.textContent = 'Gambar siap dibaca atau dijadikan referensi edit';
+      } else if (isPdf) {
+        state.attachment = { kind: 'file', data: reader.result, mimeType: 'application/pdf', name: fileName };
+        attachmentImage.hidden = true;
+        attachmentImage.removeAttribute('src');
+        if (attachmentFileBadge) {
+          attachmentFileBadge.textContent = 'PDF';
+          attachmentFileBadge.hidden = false;
+        }
+        if (attachmentHint) attachmentHint.textContent = 'Dokumen PDF siap dibaca oleh AI';
+      } else {
+        const textContent = String(reader.result || '').slice(0, 120000);
+        state.attachment = { kind: 'file', textContent, mimeType: file.type || 'text/plain', name: fileName };
+        attachmentImage.hidden = true;
+        attachmentImage.removeAttribute('src');
+        if (attachmentFileBadge) {
+          const ext = fileName.split('.').pop()?.toUpperCase() || 'FILE';
+          attachmentFileBadge.textContent = ext.slice(0, 5);
+          attachmentFileBadge.hidden = false;
+        }
+        if (attachmentHint) attachmentHint.textContent = 'File teks/kode siap dibaca oleh AI';
+      }
+      attachmentName.textContent = fileName;
+      attachmentPreview.hidden = false;
       resolve();
     };
     reader.onerror = resolve;
   });
-  reader.readAsDataURL(file);
+
+  if (isImage || isPdf) {
+    reader.readAsDataURL(file);
+  } else {
+    reader.readAsText(file);
+  }
 }
 
 function addMessageActions(bubble, text, image = null) {
@@ -756,7 +827,8 @@ async function fetchAIReply(history, { planOnly = false, taskPlan = '' } = {}) {
     messages: history.map((m) => ({
       role: m.role === 'assistant' ? 'assistant' : 'user',
       content: m.content,
-      image: m.image || null
+      image: m.image || null,
+      file: m.file || null
     }))
   };
 
@@ -1019,6 +1091,36 @@ downloadActiveBtn.addEventListener('click', () => {
 attachButton.addEventListener('click', () => imageInput.click());
 imageInput.addEventListener('change', () => setAttachment(imageInput.files[0]));
 removeAttachment.addEventListener('click', clearAttachment);
+
+userInput.addEventListener('paste', (event) => {
+  const clipboard = event.clipboardData;
+  if (!clipboard) return;
+  const items = [...(clipboard.items || [])];
+  const fileItem = items.find((item) => item.kind === 'file');
+  const pastedFile = fileItem?.getAsFile() || clipboard.files?.[0];
+  if (pastedFile) {
+    event.preventDefault();
+    setAttachment(pastedFile);
+  }
+});
+
+chatForm.addEventListener('dragover', (event) => {
+  if (event.dataTransfer?.types?.includes('Files')) {
+    event.preventDefault();
+    chatForm.classList.add('is-dragover');
+  }
+});
+chatForm.addEventListener('dragleave', () => {
+  chatForm.classList.remove('is-dragover');
+});
+chatForm.addEventListener('drop', (event) => {
+  chatForm.classList.remove('is-dragover');
+  const file = event.dataTransfer?.files?.[0];
+  if (file) {
+    event.preventDefault();
+    setAttachment(file);
+  }
+});
 imageModeToggle.addEventListener('click', () => {
   state.imageMode = !state.imageMode;
   imageModeToggle.setAttribute('aria-pressed', String(state.imageMode));

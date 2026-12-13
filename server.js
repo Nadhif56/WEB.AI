@@ -304,13 +304,29 @@ async function makeGeminiRequest(messages, model = GEMINI_MODEL, aiLevel = 'medi
     .filter((message) => message.role !== 'system')
     .map((message) => {
       const parts = [];
-      if (message.content) parts.push({ text: String(message.content) });
+      let textContent = message.content ? String(message.content) : '';
+      if (message.file?.textContent) {
+        const fileName = message.file.name || 'lampiran.txt';
+        textContent = `${textContent ? `${textContent}\n\n` : ''}[Lampiran File: ${fileName}]\n\`\`\`\n${String(message.file.textContent)}\n\`\`\``;
+      }
+      if (textContent) parts.push({ text: textContent });
       if (message.image?.data) {
         const match = String(message.image.data).match(/^data:([^;]+);base64,(.+)$/);
         if (match) {
           parts.push({
             inline_data: {
               mime_type: message.image.mimeType || match[1],
+              data: match[2]
+            }
+          });
+        }
+      }
+      if (message.file?.data) {
+        const match = String(message.file.data).match(/^data:([^;]+);base64,(.+)$/);
+        if (match) {
+          parts.push({
+            inline_data: {
+              mime_type: message.file.mimeType || match[1],
               data: match[2]
             }
           });
@@ -432,10 +448,33 @@ async function makeGroqRequest(messages, model = GROQ_MODEL, aiLevel = 'medium')
   if (!GROQ_API_KEY) throw new Error('GROQ_API_KEY belum diatur di environment.');
 
   const levelConfig = AI_LEVEL_CONFIG[normalizeAiLevel(aiLevel)];
-  const formattedMessages = messages.map((message) => ({
-    role: message.role === 'assistant' ? 'assistant' : (message.role === 'system' ? 'system' : 'user'),
-    content: String(message.content || (message.image ? '[Pengguna melampirkan gambar]' : 'Halo'))
-  }));
+  const buildGroqMessages = (allowImageUrl) => messages.map((message) => {
+    const role = message.role === 'assistant' ? 'assistant' : (message.role === 'system' ? 'system' : 'user');
+    let textContent = message.content ? String(message.content) : '';
+    if (message.file?.textContent) {
+      const fileName = message.file.name || 'lampiran.txt';
+      textContent = `${textContent ? `${textContent}\n\n` : ''}[Lampiran File: ${fileName}]\n\`\`\`\n${String(message.file.textContent)}\n\`\`\``;
+    } else if (message.file?.data) {
+      textContent = `${textContent ? `${textContent}\n\n` : ''}[Dokumen terlampir: ${message.file.name || 'dokumen.pdf'} — gunakan provider Gemini untuk membaca PDF biner secara langsung]`;
+    }
+    if (allowImageUrl && role === 'user' && message.image?.data) {
+      return {
+        role,
+        content: [
+          { type: 'text', text: textContent || 'Tolong baca dan jelaskan gambar ini.' },
+          { type: 'image_url', image_url: { url: message.image.data } }
+        ]
+      };
+    }
+    return {
+      role,
+      content: textContent || (message.image ? '[Pengguna melampirkan gambar]' : 'Halo')
+    };
+  });
+
+  const hasImages = messages.some((m) => m.role !== 'system' && m.image?.data);
+  let allowImageUrl = hasImages;
+  let formattedMessages = buildGroqMessages(allowImageUrl);
 
   const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
   let includeMaxTokens = true;
@@ -453,7 +492,16 @@ async function makeGroqRequest(messages, model = GROQ_MODEL, aiLevel = 'medium')
     try {
       data = await postGroqJson(endpoint, payload);
     } catch (error) {
-      if (includeMaxTokens && error.statusCode === 400 && /max_tokens|max_completion_tokens|token/i.test(error.message || '')) {
+      if (allowImageUrl && error.statusCode === 400 && /image_url|vision|multimodal|content/i.test(error.message || '')) {
+        allowImageUrl = false;
+        formattedMessages = buildGroqMessages(false);
+        data = await postGroqJson(endpoint, {
+          model,
+          messages: formattedMessages,
+          temperature: levelConfig.temperature,
+          ...(includeMaxTokens ? { max_tokens: GROQ_MAX_OUTPUT_TOKENS } : {})
+        });
+      } else if (includeMaxTokens && error.statusCode === 400 && /max_tokens|max_completion_tokens|token/i.test(error.message || '')) {
         includeMaxTokens = false;
         data = await postGroqJson(endpoint, {
           model,
