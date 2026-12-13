@@ -64,6 +64,14 @@ function updateEntitlements(subscription) {
   attachButton.title = subscription.imageGeneration
     ? 'Tambahkan gambar referensi'
     : 'Analisis gambar tersedia mulai paket Pro';
+  const workPlanButton = document.getElementById('workPlanToggle');
+  if (workPlanButton) {
+    workPlanButton.hidden = !subscription.workPlan;
+    workPlanButton.disabled = !subscription.workPlan;
+    workPlanButton.title = subscription.workPlan
+      ? 'Nyalakan atau matikan rencana kerja AI (matikan untuk hemat token)'
+      : 'Rencana kerja AI tersedia mulai paket Basic';
+  }
 }
 
 function renderSubscription(subscription) {

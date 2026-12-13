@@ -1874,6 +1874,13 @@ body.is-checking-session .app-shell {
   to { transform: rotate(360deg); }
 }
 
+.composer-mode-toggles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 @media (max-width: 640px) {
   .level-badge {
     display: none;

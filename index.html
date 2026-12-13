@@ -62,6 +62,7 @@
             <label for="providerSelect">Provider</label>
             <select id="providerSelect">
               <option value="gemini">Gemini</option>
+              <option value="groq">Groq</option>
             </select>
 
             <label for="modelSelect">Model tersedia</label>
@@ -110,7 +111,7 @@
               <span class="level-badge-dot"></span>
               <span>Level: Medium</span>
             </div>
-            <div class="status-pill ok">
+            <div id="providerStatusPill" class="status-pill ok">
               <span class="status-pill-dot"></span>
               <span>Gemini</span>
             </div>
@@ -279,10 +280,16 @@
               <button id="removeAttachment" class="remove-attachment" type="button" aria-label="Hapus gambar" title="Hapus gambar">&times;</button>
             </div>
             <div class="composer-hint">
-              <button id="codingModeToggle" class="coding-mode-toggle" type="button" aria-pressed="false">
-                <span aria-hidden="true">&lt;/&gt;</span>
-                Mode mitra coding
-              </button>
+              <div class="composer-mode-toggles">
+                <button id="codingModeToggle" class="coding-mode-toggle" type="button" aria-pressed="false">
+                  <span aria-hidden="true">&lt;/&gt;</span>
+                  Mode mitra coding
+                </button>
+                <button id="workPlanToggle" class="coding-mode-toggle" type="button" aria-pressed="false" hidden>
+                  <span aria-hidden="true">✦</span>
+                  Rencana kerja AI
+                </button>
+              </div>
               <span>AI-GEN dapat melakukan kesalahan. Periksa informasi penting.</span>
             </div>
           </form>

@@ -39,6 +39,7 @@ const state = {
   model: '',
   aiLevel: 'medium',
   hasWorkPlan: false,
+  workPlanEnabled: false,
   codingMode: false,
   imageMode: false,
   imageStyle: '',
@@ -219,7 +220,29 @@ function renderAssistantText(container, text) {
   }
 
   const remaining = text.slice(lastIndex);
-  if (remaining.trim()) {
+  const unclosedFence = remaining.match(/([\s\S]*?)```([^\n`]*)\n([\s\S]+)$/);
+  if (unclosedFence) {
+    if (unclosedFence[1].trim()) {
+      renderFormattedMarkdown(container, unclosedFence[1].trim());
+    }
+    const codeCard = document.createElement('div');
+    codeCard.className = 'code-card';
+    const toolbar = document.createElement('div');
+    toolbar.className = 'code-toolbar';
+    const language = document.createElement('span');
+    language.textContent = unclosedFence[2].trim() || 'code';
+    const copyButton = document.createElement('button');
+    copyButton.type = 'button';
+    copyButton.dataset.action = 'copy-code';
+    copyButton.textContent = 'Salin kode';
+    toolbar.append(language, copyButton);
+    const pre = document.createElement('pre');
+    const code = document.createElement('code');
+    code.textContent = unclosedFence[3];
+    pre.appendChild(code);
+    codeCard.append(toolbar, pre);
+    container.appendChild(codeCard);
+  } else if (remaining.trim()) {
     renderFormattedMarkdown(container, remaining.trim());
   }
 
@@ -717,7 +740,9 @@ function buildRequestBody(messages) {
 }
 
 async function fetchAIReply(history, { planOnly = false, taskPlan = '' } = {}) {
-  if (state.provider !== 'gemini') throw new Error('Provider hanya mendukung Gemini.');
+  if (state.provider !== 'gemini' && state.provider !== 'groq') {
+    throw new Error('Provider hanya mendukung Gemini atau Groq.');
+  }
 
   ensureProviderReady();
 
@@ -765,8 +790,13 @@ async function loadAvailableModels(provider) {
   modelSelect.replaceChildren(new Option('Memuat daftar model…', ''));
   selectedModelId.textContent = 'Mengambil model yang tersedia dari provider.';
 
-  if (provider !== 'gemini') {
-    throw new Error('Provider hanya mendukung Gemini.');
+  if (provider !== 'gemini' && provider !== 'groq') {
+    throw new Error('Provider hanya mendukung Gemini atau Groq.');
+  }
+  const providerPill = document.getElementById('providerStatusPill');
+  if (providerPill) {
+    const label = providerPill.querySelector('span:last-child');
+    if (label) label.textContent = provider === 'groq' ? 'Groq' : 'Gemini';
   }
   updateConnectionStatus('Memuat model…', 'warn');
 
@@ -878,7 +908,7 @@ async function handleSubmit(event) {
   avatar.innerHTML = ASSISTANT_ICON;
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
-  const useWorkPanel = state.hasWorkPlan;
+  const useWorkPanel = state.hasWorkPlan && state.workPlanEnabled;
   const workPanel = useWorkPanel ? createWorkPanel() : null;
   replyPlaceholder.appendChild(avatar);
   replyPlaceholder.appendChild(bubble);
@@ -926,7 +956,7 @@ async function handleSubmit(event) {
 }
 
 function ensureProviderReady() {
-  if (state.provider === 'gemini') {
+  if (state.provider === 'gemini' || state.provider === 'groq') {
     updateConnectionStatus('Server aman siap', 'ok');
     return;
   }
@@ -938,7 +968,7 @@ function saveSettings() {
   state.provider = providerSelect.value;
   state.model = modelSelect.value;
   state.apiKey = '';
-  state.apiUrl = 'http://localhost:3000/api/chat';
+  state.apiUrl = '/api/chat';
 
   ensureProviderReady();
 
@@ -948,12 +978,13 @@ function saveSettings() {
     return;
   }
 
-  if (state.provider !== 'gemini') {
+  if (state.provider !== 'gemini' && state.provider !== 'groq') {
     updateConnectionStatus('Server belum tersedia', 'warn');
     addMessage('assistant', 'Provider ini belum tersedia di server saat ini.');
     return;
   }
-  const msg = 'Mode: Gemini. Server akan menangani koneksi ke Gemini.';
+  const providerName = state.provider === 'groq' ? 'Groq' : 'Gemini';
+  const msg = `Mode: ${providerName}. Server akan menangani koneksi ke ${providerName}.`;
   addMessage('assistant', `${msg} Model aktif: ${state.model}.`);
 }
 
@@ -1070,6 +1101,14 @@ document.getElementById('codingModeToggle').addEventListener('click', (event) =>
   state.codingMode = !state.codingMode;
   event.currentTarget.setAttribute('aria-pressed', String(state.codingMode));
 });
+const workPlanToggle = document.getElementById('workPlanToggle');
+if (workPlanToggle) {
+  workPlanToggle.addEventListener('click', (event) => {
+    if (!state.hasWorkPlan) return;
+    state.workPlanEnabled = !state.workPlanEnabled;
+    event.currentTarget.setAttribute('aria-pressed', String(state.workPlanEnabled));
+  });
+}
 if (sidebarToggle) {
   sidebarToggle.addEventListener('click', toggleSidebar);
 }
@@ -1140,11 +1179,11 @@ providerSelect.addEventListener('change', async () => {
 });
 
 providerSelect.value = 'gemini';
-providerSelect.disabled = true;
+providerSelect.disabled = false;
 modelSelect.replaceChildren(new Option('Memuat daftar model Gemini…', ''));
 modelSelect.disabled = true;
 state.provider = 'gemini';
 state.model = '';
-state.apiUrl = 'http://localhost:3000/api/chat';
+state.apiUrl = '/api/chat';
 ensureProviderReady();
 loadAvailableModels('gemini');

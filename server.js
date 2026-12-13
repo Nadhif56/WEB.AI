@@ -37,9 +37,12 @@ const PUBLIC_FILES = new Set([
 ]);
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const GEMINI_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-lite-image';
-const GEMINI_MAX_OUTPUT_TOKENS = Number(process.env.GEMINI_MAX_OUTPUT_TOKENS) || 16384;
+const GEMINI_MAX_OUTPUT_TOKENS = Number(process.env.GEMINI_MAX_OUTPUT_TOKENS) || 65536;
 const MAX_REQUEST_BYTES = 50 * 1024 * 1024;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+const GROQ_MAX_OUTPUT_TOKENS = Number(process.env.GROQ_MAX_OUTPUT_TOKENS) || 32768;
 
 function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, {
@@ -119,7 +122,7 @@ function postGeminiJson(requestUrl, payload) {
       });
     });
 
-    req.setTimeout(60000, () => req.destroy(new Error('Permintaan Gemini kehabisan waktu.')));
+    req.setTimeout(120000, () => req.destroy(new Error('Permintaan Gemini kehabisan waktu.')));
     req.on('error', reject);
     req.write(body);
     req.end();
@@ -127,7 +130,27 @@ function postGeminiJson(requestUrl, payload) {
 }
 
 async function getAvailableModels(provider) {
-  if (provider !== 'gemini') throw new Error('Provider hanya mendukung Gemini.');
+  if (provider === 'groq') {
+    if (!GROQ_API_KEY) throw new Error('GROQ_API_KEY belum diatur di .env.');
+    let models = [];
+    try {
+      const data = await requestJson('https://api.groq.com/openai/v1/models', {
+        Authorization: `Bearer ${GROQ_API_KEY}`
+      });
+      models = (data.data || [])
+        .map((model) => ({ id: String(model.id || ''), name: String(model.id || '') }))
+        .filter((model) => model.id && !/whisper|tts|guard|safeguard/i.test(model.id));
+    } catch {
+      models = [];
+    }
+    if (!models.some((model) => model.id === GROQ_MODEL)) {
+      models.unshift({ id: GROQ_MODEL, name: GROQ_MODEL });
+    }
+    models.sort((a, b) => a.name.localeCompare(b.name));
+    return { models, defaultModel: GROQ_MODEL };
+  }
+
+  if (provider !== 'gemini') throw new Error('Provider hanya mendukung Gemini atau Groq.');
   if (!GEMINI_API_KEY) throw new Error('GEMINI_API_KEY belum diatur di .env.');
 
   const data = await requestJson('https://generativelanguage.googleapis.com/v1beta/models', {
@@ -268,8 +291,8 @@ function normalizeAiLevel(level) {
   return Object.prototype.hasOwnProperty.call(AI_LEVEL_CONFIG, key) ? key : 'medium';
 }
 
-function makeGeminiRequest(messages, model = GEMINI_MODEL, aiLevel = 'medium') {
-  if (!GEMINI_API_KEY) return Promise.reject(new Error('GEMINI_API_KEY belum diatur di environment.'));
+async function makeGeminiRequest(messages, model = GEMINI_MODEL, aiLevel = 'medium') {
+  if (!GEMINI_API_KEY) throw new Error('GEMINI_API_KEY belum diatur di environment.');
 
   const levelConfig = AI_LEVEL_CONFIG[normalizeAiLevel(aiLevel)];
   const systemInstruction = messages
@@ -299,30 +322,164 @@ function makeGeminiRequest(messages, model = GEMINI_MODEL, aiLevel = 'medium') {
       };
     });
 
-  return postGeminiJson(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      systemInstruction: { parts: systemInstruction ? [{ text: systemInstruction }] : [] },
-      contents,
-      generationConfig: {
-        temperature: levelConfig.temperature,
-        maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  let maxTokens = GEMINI_MAX_OUTPUT_TOKENS;
+  let fullText = '';
+  let firstImage = null;
+
+  for (let turn = 0; turn < 4; turn += 1) {
+    let data;
+    try {
+      data = await postGeminiJson(endpoint, {
+        systemInstruction: { parts: systemInstruction ? [{ text: systemInstruction }] : [] },
+        contents,
+        generationConfig: {
+          temperature: levelConfig.temperature,
+          maxOutputTokens: maxTokens
+        }
+      });
+    } catch (error) {
+      if (error.statusCode === 400 && /maxOutputTokens|token/i.test(error.message || '') && maxTokens > 8192) {
+        maxTokens = 8192;
+        data = await postGeminiJson(endpoint, {
+          systemInstruction: { parts: systemInstruction ? [{ text: systemInstruction }] : [] },
+          contents,
+          generationConfig: {
+            temperature: levelConfig.temperature,
+            maxOutputTokens: maxTokens
+          }
+        });
+      } else {
+        throw error;
       }
     }
-  ).then((data) => {
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const text = parts.filter((part) => part.text).map((part) => part.text).join('\n').trim();
-    const inlineData = parts.find((part) => part.inlineData || part.inline_data);
-    const image = inlineData?.inlineData || inlineData?.inline_data;
-    return {
-      text: text || 'Tidak ada jawaban dari model.',
-      image: image?.data ? {
-        data: `data:${image.mimeType || image.mime_type || 'image/png'};base64,${image.data}`,
-        mimeType: image.mimeType || image.mime_type || 'image/png',
-        name: 'gambar-dari-gemini'
-      } : null
-    };
+
+    const candidate = data?.candidates?.[0];
+    const parts = candidate?.content?.parts || [];
+    const chunkText = parts.filter((part) => part.text).map((part) => part.text).join('\n');
+    if (!firstImage) {
+      const inlineData = parts.find((part) => part.inlineData || part.inline_data);
+      const image = inlineData?.inlineData || inlineData?.inline_data;
+      if (image?.data) {
+        firstImage = {
+          data: `data:${image.mimeType || image.mime_type || 'image/png'};base64,${image.data}`,
+          mimeType: image.mimeType || image.mime_type || 'image/png',
+          name: 'gambar-dari-gemini'
+        };
+      }
+    }
+
+    fullText += chunkText;
+    if (candidate?.finishReason !== 'MAX_TOKENS' || !chunkText.trim()) break;
+
+    contents.push(
+      { role: 'model', parts: [{ text: chunkText }] },
+      { role: 'user', parts: [{ text: 'Lanjutkan persis dari karakter terakhir yang terpotong tanpa mengulang bagian sebelumnya, dan tutup blok kode jika masih terbuka.' }] }
+    );
+  }
+
+  return {
+    text: fullText.trim() || 'Tidak ada jawaban dari model.',
+    image: firstImage
+  };
+}
+
+function postGroqJson(requestUrl, payload) {
+  return new Promise((resolve, reject) => {
+    if (!GROQ_API_KEY) {
+      reject(new Error('GROQ_API_KEY belum diatur di environment.'));
+      return;
+    }
+
+    const body = JSON.stringify(payload);
+    const req = https.request(new URL(requestUrl), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+        Authorization: `Bearer ${GROQ_API_KEY}`
+      }
+    }, (res) => {
+      let raw = '';
+      res.on('data', (chunk) => { raw += chunk; });
+      res.on('end', () => {
+        let data;
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch {
+          reject(new Error('Groq mengembalikan respons JSON yang tidak valid.'));
+          return;
+        }
+
+        if (res.statusCode >= 400) {
+          const error = new Error(data?.error?.message || `HTTP ${res.statusCode}`);
+          error.statusCode = res.statusCode;
+          reject(error);
+          return;
+        }
+        resolve(data);
+      });
+    });
+
+    req.setTimeout(120000, () => req.destroy(new Error('Permintaan Groq kehabisan waktu.')));
+    req.on('error', reject);
+    req.write(body);
+    req.end();
   });
+}
+
+async function makeGroqRequest(messages, model = GROQ_MODEL, aiLevel = 'medium') {
+  if (!GROQ_API_KEY) throw new Error('GROQ_API_KEY belum diatur di environment.');
+
+  const levelConfig = AI_LEVEL_CONFIG[normalizeAiLevel(aiLevel)];
+  const formattedMessages = messages.map((message) => ({
+    role: message.role === 'assistant' ? 'assistant' : (message.role === 'system' ? 'system' : 'user'),
+    content: String(message.content || (message.image ? '[Pengguna melampirkan gambar]' : 'Halo'))
+  }));
+
+  const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+  let includeMaxTokens = true;
+  let fullText = '';
+
+  for (let turn = 0; turn < 4; turn += 1) {
+    const payload = {
+      model,
+      messages: formattedMessages,
+      temperature: levelConfig.temperature,
+      ...(includeMaxTokens ? { max_tokens: GROQ_MAX_OUTPUT_TOKENS } : {})
+    };
+
+    let data;
+    try {
+      data = await postGroqJson(endpoint, payload);
+    } catch (error) {
+      if (includeMaxTokens && error.statusCode === 400 && /max_tokens|max_completion_tokens|token/i.test(error.message || '')) {
+        includeMaxTokens = false;
+        data = await postGroqJson(endpoint, {
+          model,
+          messages: formattedMessages,
+          temperature: levelConfig.temperature
+        });
+      } else {
+        throw error;
+      }
+    }
+
+    const choice = data?.choices?.[0];
+    const chunkText = String(choice?.message?.content || '');
+    fullText += chunkText;
+    if (choice?.finish_reason !== 'length' || !chunkText.trim()) break;
+
+    formattedMessages.push(
+      { role: 'assistant', content: chunkText },
+      { role: 'user', content: 'Lanjutkan persis dari karakter terakhir yang terpotong tanpa mengulang bagian sebelumnya, dan tutup blok kode jika masih terbuka.' }
+    );
+  }
+
+  return {
+    text: fullText.trim() || 'Tidak ada jawaban dari model.',
+    image: null
+  };
 }
 
 function makeGeminiImageRequest(prompt, aspectRatio, referenceImage) {
@@ -479,8 +636,8 @@ const server = http.createServer(async (req, res) => {
     const user = await auth.requireAuthenticatedUser(req, res);
     if (!user) return;
     const provider = url.searchParams.get('provider');
-    if (provider !== 'gemini') {
-      sendJson(res, 400, { error: 'Provider hanya mendukung Gemini.' });
+    if (provider !== 'gemini' && provider !== 'groq') {
+      sendJson(res, 400, { error: 'Provider hanya mendukung Gemini atau Groq.' });
       return;
     }
 
@@ -494,7 +651,7 @@ const server = http.createServer(async (req, res) => {
         ? null
         : await callAppsScript('subscription.current', { user_id: user.id });
       const plan = user.role === 'admin' ? 'ultra' : normalizePlan(currentSubscription?.plan);
-      const entitledModels = filterModels(plan, result.models);
+      const entitledModels = filterModels(plan, result.models, provider);
       if (!entitledModels.length) {
         sendJson(res, 403, {
           error: 'Paket saat ini belum memiliki model yang tersedia. Aktifkan Basic atau paket lebih tinggi.',
@@ -527,12 +684,17 @@ const server = http.createServer(async (req, res) => {
     if (!user) return;
     try {
       const body = await readRequestBody(req);
+      const provider = body.provider || 'gemini';
+      if (provider !== 'gemini' && provider !== 'groq') {
+        sendJson(res, 400, { error: 'Provider hanya mendukung Gemini atau Groq.' });
+        return;
+      }
       const currentSubscription = user.role === 'admin'
         ? null
         : await callAppsScript('subscription.current', { user_id: user.id });
       const plan = user.role === 'admin' ? 'ultra' : normalizePlan(currentSubscription?.plan);
       const requestedModel = typeof body.model === 'string' ? body.model.trim() : '';
-      if (requestedModel && !modelAllowed(plan, requestedModel)) {
+      if (requestedModel && !modelAllowed(plan, requestedModel, provider)) {
         sendJson(res, 403, { error: 'Model tersebut tidak termasuk dalam paket aktif Anda.', code: 'plan_model_forbidden' });
         return;
       }
@@ -564,17 +726,17 @@ const server = http.createServer(async (req, res) => {
           .filter((message) => message && message.role !== 'system')
       ];
       const chosenModel = requestedModel;
-      const provider = body.provider || 'gemini';
       if (!chosenModel) {
         sendJson(res, 400, { error: 'Pilih model yang tersedia sebelum mengirim pesan.' });
         return;
       }
-      if (provider !== 'gemini') {
-        sendJson(res, 400, { error: 'Provider hanya mendukung Gemini.' });
-        return;
-      }
 
-      const reply = await retryTransientRequest(() => makeGeminiRequest(messages, chosenModel, aiLevel), 2);
+      const reply = await retryTransientRequest(
+        () => (provider === 'groq'
+          ? makeGroqRequest(messages, chosenModel, aiLevel)
+          : makeGeminiRequest(messages, chosenModel, aiLevel)),
+        2
+      );
 
       sendJson(res, 200, { reply });
     } catch (error) {

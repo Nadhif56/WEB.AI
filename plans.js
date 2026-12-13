@@ -9,17 +9,18 @@ function normalizePlan(plan) {
   return Object.prototype.hasOwnProperty.call(PLAN_DETAILS, plan) ? plan : 'free';
 }
 
-function modelAllowed(plan, modelId) {
-  const tier = normalizePlan(plan);
+function modelAllowed(plan, modelId, provider = 'gemini') {
   const model = String(modelId || '').toLowerCase();
+  if (provider === 'groq') return Boolean(model);
+  const tier = normalizePlan(plan);
   if (tier === 'ultra') return Boolean(model);
   if (tier === 'free') return /flash.*lite|lite.*flash/.test(model);
   if (tier === 'basic') return /flash|lite/.test(model);
   return /pro|flash/.test(model) && !/lite/.test(model);
 }
 
-function filterModels(plan, models) {
-  return models.filter((model) => modelAllowed(plan, model.id));
+function filterModels(plan, models, provider = 'gemini') {
+  return models.filter((model) => modelAllowed(plan, model.id, provider));
 }
 
 function hasFeature(plan, feature) {
